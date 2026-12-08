@@ -1,1712 +1,286 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="vi">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Mô hình 3D Toàn bộ AO & Sự xen phủ AO</title>
-  <style>
-    *{box-sizing:border-box}
-    body{margin:0;background:#f2f5fb;color:#182235;font:15px system-ui,-apple-system,Segoe UI,Roboto,Arial}
-    header{padding:20px 22px;background:#fff;border-bottom:1px solid #dce3ee}
-    h1{margin:0 0 6px;font-size:25px}
-    header p{margin:0;color:#5b667a;line-height:1.5;max-width:1080px}
-    main{max-width:1420px;margin:auto;padding:18px}
-
-    .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;background:#fff;padding:12px 14px;border:1px solid #dce3ee;border-radius:12px}
-    button,select{font:inherit;padding:8px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#1e293b}
-    button{background:#eaf1ff;border-color:#c7d9ff;cursor:pointer;font-weight:500}
-    button:hover{background:#dce8ff}
-    .toggle-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;cursor:pointer;font-size:14px;user-select:none}
-    .toggle-pill input{accent-color:#2563eb;cursor:pointer}
-    .legend{margin-left:auto;display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:#475569}
-    .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
-
-    .theory-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:22px}
-    .theory-card{background:#fff;border:1px solid #dce3ee;border-radius:12px;padding:13px 15px;font-size:13.5px;line-height:1.55;color:#334155}
-    .theory-card h4{margin:0 0 5px;font-size:14.5px;color:#0f172a;display:flex;align-items:center;gap:6px}
-
-    .group{margin:22px 0 30px}
-    .group-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-    .group h2{margin:0;font-size:19px}
-    .group-sub{font-size:13px;color:#64748b}
-    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:14px}
-
-    .card{background:#fff;border:1px solid #dce3ee;border-radius:13px;overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .18s,border-color .18s,transform .18s}
-    .card:hover{border-color:#93b4f5;box-shadow:0 8px 22px rgba(24,34,53,.08);transform:translateY(-1px)}
-    .card-head{display:flex;align-items:center;justify-content:space-between;padding:10px 11px 4px 13px;gap:6px}
-    .card h3{margin:0;font-size:15px}
-    .badge{font-size:11px;padding:2px 7px;border-radius:6px;background:#eef4ff;color:#1d4ed8;font-weight:600}
-    .expand-btn{padding:4px 8px;font-size:12px;line-height:1.2;border-radius:7px;background:#f4f7fc;color:#334155;border:1px solid #dbe3ef}
-    .expand-btn:hover{background:#2563eb;color:#fff;border-color:#2563eb}
-    .card canvas{width:100%;height:215px;display:block;touch-action:none;cursor:grab;background:#fbfdff}
-    .card canvas:active{cursor:grabbing}
-    .caption{padding:6px 13px 12px;color:#5b667a;font-size:12.5px;line-height:1.45;flex:1}
-    .caption b{color:#1e293b}
-
-    .foot{background:#fff;border:1px solid #dce3ee;border-radius:12px;padding:14px 16px;line-height:1.6;color:#475569;font-size:13px}
-
-    /* Cửa sổ phụ phóng to & tương tác chi tiết */
-    .modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.66);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:14px;z-index:1000}
-    .modal-backdrop.open{display:flex}
-    .modal-box{background:#fff;border:1px solid #dce3ee;border-radius:16px;width:min(96vw,1100px);max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,.32);animation:pop .16s ease-out}
-    @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
-    .modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;border-bottom:1px solid #e2e8f0;background:#f8fafc}
-    .modal-title-wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-    .modal-title{margin:0;font-size:18px}
-    .modal-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-    .modal-actions button,.modal-actions select{padding:6px 10px;font-size:13px}
-    .close-btn{background:#fee2e2;border-color:#fecaca;color:#b91c1c;font-weight:600}
-    .close-btn:hover{background:#fecaca}
-
-    .modal-body{display:grid;grid-template-columns:1.3fr 1.05fr;overflow-y:auto}
-    .modal-stage{position:relative;background:#fbfdff;border-right:1px solid #e2e8f0;display:flex;flex-direction:column}
-    .modal-canvas{width:100%;height:100%;min-height:430px;display:block;touch-action:none;cursor:grab}
-    .modal-canvas:active{cursor:grabbing}
-    .stage-hint{position:absolute;bottom:10px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:#475569;pointer-events:none;background:rgba(255,255,255,.9);padding:5px 10px;border-radius:8px;border:1px solid #cbd5e1}
-
-    .modal-side{padding:15px 18px;display:flex;flex-direction:column;gap:12px;background:#fff;overflow-y:auto}
-    .ctrl-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:11px 13px}
-    .ctrl-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#475569;margin:0 0 8px}
-    .check-row{display:flex;flex-wrap:wrap;gap:7px}
-    .chip-toggle{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;font-size:13px;cursor:pointer;user-select:none}
-    .chip-toggle input{accent-color:#2563eb;cursor:pointer}
-    .slider-row{display:flex;flex-direction:column;gap:5px;margin-top:6px;font-size:13px}
-    .slider-row input[type="range"]{width:100%;accent-color:#2563eb;cursor:pointer}
-
-    /* Nút chọn từng vùng xen phủ */
-    .zone-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;border:1.5px solid #cbd5e1;background:#fff;color:#1e293b;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
-    .zone-btn:hover{background:#f1f5f9}
-    .zone-btn.active{border-color:#f59e0b;background:#fffbeb;box-shadow:0 0 0 2px rgba(245,158,11,.2)}
-    .sign-pill{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;border-radius:5px;font-weight:700;font-size:12px;color:#fff}
-    .sign-pos{background:#2563eb}
-    .sign-neg{background:#e11d48}
-    .sign-zero{background:#475569}
-
-    /* Hộp giải thích dấu vùng xen phủ khi bấm vào */
-    .zone-explain{background:#fffbeb;border:1px solid #fcd34d;border-left:4px solid #f59e0b;border-radius:10px;padding:11px 13px;font-size:13.5px;line-height:1.55;color:#1e293b}
-    .zone-explain-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-weight:700;color:#92400e}
-    .zone-explain p{margin:0 0 6px}
-    .zone-explain p:last-child{margin:0}
-
-    .info-table{width:100%;border-collapse:collapse;font-size:13px}
-    .info-table td{padding:6px 4px;border-bottom:1px solid #f1f5f9;vertical-align:top}
-    .info-table td:first-child{font-weight:600;color:#475569;width:35%}
-    .info-block{font-size:13.5px;line-height:1.55;color:#334155;background:#f8fafc;padding:10px 12px;border-radius:10px;border-left:3px solid #3b82f6}
-    .info-block p{margin:0 0 7px}
-    .info-block p:last-child{margin:0}
-
-    @media(max-width:850px){
-      .modal-body{grid-template-columns:1fr}
-      .modal-stage{border-right:none;border-bottom:1px solid #e2e8f0}
-      .modal-canvas{min-height:320px}
-    }
-    @media(max-width:520px){
-      .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-      .card canvas{height:165px}
-      .card-head{padding:8px 8px 2px}
-      .card h3{font-size:13px}
-      .caption{padding:4px 8px 9px;font-size:11.5px}
-      .legend{margin-left:0}
-    }
-  </style>
-</head>
-<body>
-<header>
-  <h1>Mô hình 3D Toàn bộ AO, Phân bố Electron & Sự xen phủ AO</h1>
-  <p>Khám phá hình dạng không gian, dấu hàm sóng (+/−), mặt nút, đám mây xác suất electron và <b>dấu của từng vùng xen phủ AO (σ, π)</b>. Nhấp vào mô hình bất kỳ hoặc bấm trực tiếp vào từng vùng xen phủ để xem giải thích chi tiết.</p>
-</header>
-
-<main>
-  <div class="tools">
-    <button id="reset">Đặt lại góc nhìn</button>
-    <select id="style" title="Chế độ hiển thị hình học">
-      <option value="solid">Dạng khối (Mặt đẳng trị)</option>
-      <option value="wire">Dạng lưới (Wireframe)</option>
-      <option value="cloud">Đám mây xác suất e⁻ (|ψ|²)</option>
-    </select>
-    <label class="toggle-pill" title="Hiển thị mặt phẳng nút hoặc mặt cầu nút nơi mật độ electron bằng 0">
-      <input type="checkbox" id="toggle-nodes"> Hiện mặt nút (ψ = 0)
-    </label>
-    <label class="toggle-pill" title="Hiển thị vùng giao thoa và nhãn dấu (+ / −) tại các phần xen phủ AO">
-      <input type="checkbox" id="toggle-ov-signs" checked> Dấu vùng xen phủ (+/−)
-    </label>
-    <div class="legend">
-      <span><i class="dot" style="background:#4387f5"></i>Pha dương (+)</span>
-      <span><i class="dot" style="background:#ef607a"></i>Pha âm (−)</span>
-      <span>Trục: <b style="color:#d93838">x</b> · <b style="color:#1f8f5b">y</b> · <b style="color:#2f72e0">z</b></span>
-    </div>
-  </div>
-
-  <section class="theory-grid" aria-label="Kiến thức nền tảng về AO">
-    <div class="theory-card">
-      <h4>1. Dấu của từng phần không gian (+ / −)</h4>
-      Hai màu xanh (+) và đỏ (−) biểu thị <b>dấu pha của hàm sóng ψ</b> trong không gian, <i>không phải điện tích</i>. Dấu pha quyết định sự giao thoa: hai thùy <b>cùng dấu</b> xen phủ tạo liên kết bền; <b>trái dấu</b> triệt tiêu lẫn nhau.
-    </div>
-    <div class="theory-card">
-      <h4>2. Mặt nút (Nodal Surfaces, ψ = 0)</h4>
-      Là mặt phẳng hoặc mặt cầu phân cách các vùng không gian trái dấu, nơi <b>xác suất tìm thấy electron bằng 0</b>. Mỗi AO có tổng cộng <b>n − 1</b> mặt nút (gồm <b>l</b> mặt nút góc và <b>n − l − 1</b> mặt nút cầu).
-    </div>
-    <div class="theory-card">
-      <h4>3. Sự phân bố Electron (|ψ|²)</h4>
-      Mỗi AO chứa tối đa <b>2e⁻</b> có spin ngược nhau (Nguyên lý Pauli). Trong cùng phân lớp, các e⁻ phân bố vào từng AO sao cho số e⁻ độc thân là tối đa (Quy tắc Hund) trước khi ghép đôi.
-    </div>
-    <div class="theory-card">
-      <h4>4. Dấu của các phần xen phủ AO</h4>
-      Tại vùng chồng chập không gian: <b>(+) gặp (+)</b> tạo vùng xen phủ <b>dấu (+)</b>; <b>(−) gặp (−)</b> tạo vùng xen phủ <b>dấu (−)</b> (đều làm tăng mật độ e⁻); còn <b>(+) gặp (−)</b> triệt tiêu qua mặt nút <b>(+ | 0 | −)</b>.
-    </div>
-  </section>
-
-  <section class="group">
-    <div class="group-head">
-      <h2>1. Mô hình tổng quát từng phân lớp (s, p, d, f)</h2>
-      <span class="group-sub">Tổ hợp không gian của toàn bộ các AO trong cùng một phân lớp</span>
-    </div>
-    <div class="grid" id="general"></div>
-  </section>
-
-  <section class="group">
-    <div class="group-head">
-      <h2>2. Phân lớp s (l = 0 · Tối đa 2e⁻)</h2>
-      <span class="group-sub">Đối xứng cầu · Không có mặt phẳng nút · Xuất hiện mặt nút cầu khi n ≥ 2</span>
-    </div>
-    <div class="grid" id="s"></div>
-  </section>
-
-  <section class="group">
-    <div class="group-head">
-      <h2>3. Phân lớp p (l = 1 · 3 AO · Tối đa 6e⁻)</h2>
-      <span class="group-sub">Gồm 2 thùy trái dấu (+ / −) phân cách bởi 1 mặt phẳng nút đi qua hạt nhân</span>
-    </div>
-    <div class="grid" id="p"></div>
-  </section>
-
-  <section class="group">
-    <div class="group-head">
-      <h2>4. Phân lớp d (l = 2 · 5 AO · Tối đa 10e⁻)</h2>
-      <span class="group-sub">4 thùy đan xen dấu qua 2 mặt phẳng nút (riêng d_z² có 2 thùy trục z và 1 vòng xuyến xy)</span>
-    </div>
-    <div class="grid" id="d"></div>
-  </section>
-
-  <section class="group">
-    <div class="group-head">
-      <h2>5. Phân lớp f (l = 3 · 7 AO · Tối đa 14e⁻)</h2>
-      <span class="group-sub">Cấu trúc không gian nhiều thùy phức tạp với 3 mặt nút phân chia dấu pha</span>
-    </div>
-    <div class="grid" id="f"></div>
-  </section>
-
-  <section class="group">
-    <div class="group-head">
-      <h2>6. Sự xen phủ (xen kẽ) các AO — Dấu từng vùng xen phủ & Liên kết σ, π</h2>
-      <span class="group-sub">Nhấp vào mô hình bên dưới, sau đó bấm trực tiếp vào từng vùng xen phủ (+ hoặc −) để xem giải thích vì sao vùng đó mang dấu đó</span>
-    </div>
-    <section class="group">
-    <div class="group-head">
-      <h2>6. Sự xen phủ (xen kẽ) các AO — Dấu từng vùng xen phủ & Liên kết σ, π</h2>
-      <span class="group-sub">Nhấp vào mô hình bên dưới, sau đó bấm trực tiếp vào từng vùng xen phủ (+ hoặc −) để xem giải thích vì sao vùng đó mang dấu đó</span>
-    </div>
-<!-- Lý thuyết chi tiết về liên kết Sigma (σ) và liên kết Pi (π) -->
-    <div class="theory-grid" style="margin-top:12px;margin-bottom:16px">
-      <div class="theory-card" style="border-top:3px solid #2563eb">
-        <h4><span class="badge" style="background:#dbeafe;color:#1d4ed8">Liên kết σ</span> Xen phủ trục (Head-on Overlap)</h4>
-        <p style="margin:0 0 6px"><b>Cơ chế hình thành:</b> Các AO (<i>s–s, s–p, p–p</i> hoặc AO lai hóa) tiến lại gần nhau và xen phủ <b>dọc theo trục nối tâm hai hạt nhân</b>.</p>
-        <p style="margin:0 0 6px"><b>Đặc điểm không gian:</b> Vùng mật độ electron tập trung đậm đặc ngay giữa hai hạt nhân và có <b>tính đối xứng trụ</b> quanh trục liên kết (xoay quanh trục không làm thay đổi vùng xen phủ).</p>
-        <p style="margin:0"><b>Tính chất:</b> Mức độ xen phủ lớn nên liên kết <b>rất bền</b>; các nguyên tử có thể <b>quay tự do</b> quanh trục liên kết σ. Mọi liên kết đơn đều là liên kết σ.</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cổng Khám Phá Hóa Học &amp; Bảng Tuần Hoàn 3D</title>
+    <style>
+      :root {
+        --bg: #070b14;
+        --panel: #0e1526;
+        --border: rgba(255, 255, 255, 0.12);
+        --text: #eef4ff;
+        --muted: #93a4c3;
+        --accent: #6cb8ff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      }
+      .top-navbar {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 24px;
+        background: rgba(10, 15, 28, 0.92);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 1.05rem;
+        letter-spacing: 0.02em;
+      }
+      .brand-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 12px var(--accent);
+      }
+      .nav-tabs {
+        display: inline-flex;
+        gap: 6px;
+        padding: 4px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border);
+      }
+      .nav-tab {
+        border: 0;
+        border-radius: 999px;
+        padding: 8px 18px;
+        font: inherit;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--muted);
+        background: transparent;
+        cursor: pointer;
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+      .nav-tab:hover {
+        color: var(--text);
+      }
+      .nav-tab.active {
+        background: var(--accent);
+        color: #07101f;
+      }
+      .selected-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        color: #bfe0ff;
+        background: rgba(108, 184, 255, 0.12);
+        border: 1px solid rgba(108, 184, 255, 0.32);
+        cursor: pointer;
+      }
+      .tab-view[hidden] {
+        display: none;
+      }
+      .home-container {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 40px 24px 64px;
+      }
+      .hero-card {
+        padding: 32px;
+        border-radius: 20px;
+        background: linear-gradient(145deg, #10192e, #0b1120);
+        border: 1px solid var(--border);
+      }
+      .hero-card h1 {
+        margin: 0 0 12px;
+        font-size: clamp(1.6rem, 3vw, 2.2rem);
+      }
+      .hero-card p {
+        margin: 0 0 24px;
+        color: var(--muted);
+        line-height: 1.6;
+        max-width: 68ch;
+      }
+      .quick-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .btn-primary,
+      .btn-chip {
+        border-radius: 12px;
+        padding: 10px 18px;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.15s ease, background 0.2s ease;
+      }
+      .btn-primary {
+        border: 0;
+        background: var(--accent);
+        color: #07101f;
+      }
+      .btn-chip {
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--text);
+      }
+      .btn-primary:hover,
+      .btn-chip:hover {
+        transform: translateY(-1px);
+      }
+      .periodic-wrapper {
+        width: 100%;
+      }
+      #periodic-frame {
+        display: block;
+        width: 100%;
+        height: 1240px;
+        border: 0;
+        background: transparent;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top-navbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>HÓA HỌC TƯƠNG TÁC</span>
       </div>
 
-      <div class="theory-card" style="border-top:3px solid #e11d48">
-        <h4><span class="badge" style="background:#ffe4e6;color:#be123c">Liên kết π</span> Xen phủ bên (Side-by-side Overlap)</h4>
-        <p style="margin:0 0 6px"><b>Cơ chế hình thành:</b> Hai AO (<i>p–p</i> hoặc <i>p–d</i>) có trục song song với nhau và vuông góc với đường nối tâm tiến lại gần nhau, xen phủ ở <b>hai phía của trục liên kết</b>.</p>
-        <p style="margin:0 0 6px"><b>Đặc điểm không gian:</b> Mật độ electron chia thành 2 miền trái dấu (<b>+</b> và <b>−</b>) nằm đối xứng qua một <b>mặt phẳng nút</b> chứa trục nối hai hạt nhân.</p>
-        <p style="margin:0"><b>Tính chất:</b> Vùng xen phủ nhỏ và nằm xa trục nhân nên <b>kém bền hơn liên kết σ</b>; khóa chặt sự quay tự do quanh trục (gây <b>đồng phân hình học <i>cis–trans</i></b>).</p>
-      </div>
+      <nav class="nav-tabs" aria-label="Chuyển đổi trang">
+        <button type="button" class="nav-tab active" data-view="home">Trang chủ</button>
+        <button type="button" class="nav-tab" data-view="periodic">Bảng tuần hoàn 3D</button>
+      </nav>
 
-      <div class="theory-card" style="border-top:3px solid #0f766e">
-        <h4><span class="badge" style="background:#ccfbf1;color:#0f766e">So sánh nhanh</span> Phân biệt σ và π</h4>
-        <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px">
-          <tr style="border-bottom:1px solid #e2e8f0;color:#475569">
-            <th style="text-align:left;padding:4px 2px">Tiêu chí</th>
-            <th style="text-align:left;padding:4px 4px;color:#1d4ed8">Liên kết σ</th>
-            <th style="text-align:left;padding:4px 2px;color:#be123c">Liên kết π</th>
-          </tr>
-          <tr style="border-bottom:1px solid #f1f5f9">
-            <td style="padding:4px 2px;font-weight:600">Kiểu xen phủ</td>
-            <td style="padding:4px 4px">Xen phủ trục</td>
-            <td style="padding:4px 2px">Xen phủ bên</td>
-          </tr>
-          <tr style="border-bottom:1px solid #f1f5f9">
-            <td style="padding:4px 2px;font-weight:600">Mặt nút qua trục</td>
-            <td style="padding:4px 4px">Không có (0)</td>
-            <td style="padding:4px 2px">Có 1 mặt phẳng nút</td>
-          </tr>
-          <tr style="border-bottom:1px solid #f1f5f9">
-            <td style="padding:4px 2px;font-weight:600">Độ bền &amp; Năng lượng</td>
-            <td style="padding:4px 4px">Bền hơn, E thấp hơn</td>
-            <td style="padding:4px 2px">Kém bền hơn, dễ đứt</td>
-          </tr>
-          <tr style="border-bottom:1px solid #f1f5f9">
-            <td style="padding:4px 2px;font-weight:600">Quay quanh trục</td>
-            <td style="padding:4px 4px">Quay tự do</td>
-            <td style="padding:4px 2px">Bị cản trở (cứng nhắc)</td>
-          </tr>
-          <tr>
-            <td style="padding:4px 2px;font-weight:600">Trong liên kết bội</td>
-            <td style="padding:4px 4px">Đơn (1σ), Đôi (1σ), Ba (1σ)</td>
-            <td style="padding:4px 2px">Đôi (+1π), Ba (+2π)</td>
-          </tr>
-        </table>
-      </div>
-    </div>
-    <!-- 👉 DÁN ĐOẠN CODE LÝ THUYẾT VÀO NGAY DÒNG NÀY 👈 -->
+      <button
+        type="button"
+        id="selected-element-pill"
+        class="selected-pill"
+        title="Nhấn để mở nguyên tố này trong Bảng tuần hoàn"
+      >
+        Nguyên tố: Hydro (H · Z = 1)
+      </button>
+    </header>
 
-    <div class="grid" id="overlap"></div>
-  </section>
-    <div class="grid" id="overlap"></div>
-  </section>
-
-  <div class="foot">
-    <b>Ghi chú trực quan:</b> Đường bao mặt khối biểu diễn bề mặt đẳng trị chứa khoảng <b>90% xác suất tìm thấy electron</b>. Ở phần 6, các vùng giao thoa được đánh dấu <b>+</b> hoặc <b>−</b> rõ ràng; hãy mở chi tiết và bấm trực tiếp vào từng vùng trên mô hình 3D để xem cơ chế hình thành dấu hàm sóng.
-  </div>
-</main>
-
-<!-- Cửa sổ phụ phóng to & tương tác chuyên sâu -->
-<div class="modal-backdrop" id="modal">
-  <div class="modal-box" role="dialog" aria-modal="true">
-    <div class="modal-head">
-      <div class="modal-title-wrap">
-        <h3 class="modal-title" id="modal-title">Chi tiết orbital</h3>
-        <span class="badge" id="modal-badge">AO</span>
-      </div>
-      <div class="modal-actions">
-        <button id="modal-reset">Đặt lại góc nhìn</button>
-        <select id="modal-style">
-          <option value="solid">Dạng khối</option>
-          <option value="wire">Dạng lưới</option>
-          <option value="cloud">Đám mây e⁻</option>
-        </select>
-        <button class="close-btn" id="modal-close" title="Đóng (Esc)">✕ Đóng</button>
-      </div>
-    </div>
-
-    <div class="modal-body">
-      <div class="modal-stage">
-        <canvas class="modal-canvas" id="modal-canvas"></canvas>
-        <div class="stage-hint">
-          <span>Kéo: Xoay 3D · Cuộn: Thu phóng</span>
-          <span id="modal-hint-extra">Tương tác trực tiếp ở bảng bên phải</span>
+    <!-- PHẦN 1: NỘI DUNG TRANG CHỦ CỦA index.html -->
+    <main id="view-home" class="tab-view home-container">
+      <section class="hero-card">
+        <h1>Khám phá Hóa học &amp; Mô hình Nguyên tử 3D</h1>
+        <p>
+          Nền tảng học tập tích hợp trực tiếp với <strong>Bảng tuần hoàn 118 nguyên tố</strong>.
+          Chọn nhanh một nguyên tố tiêu biểu bên dưới hoặc chuyển sang tab Bảng tuần hoàn 3D để quan sát quỹ đạo electron, cấu hình ion và tính phân tử khối.
+        </p>
+        <div class="quick-actions">
+          <button type="button" class="btn-primary" data-open-element="H">Mở Bảng tuần hoàn 3D ↗</button>
+          <button type="button" class="btn-chip" data-open-element="Fe">Sắt (Fe · Z=26)</button>
+          <button type="button" class="btn-chip" data-open-element="Cu">Đồng (Cu · Z=29)</button>
+          <button type="button" class="btn-chip" data-open-element="Au">Vàng (Au · Z=79)</button>
+          <button type="button" class="btn-chip" data-open-element="U">Urani (U · Z=92)</button>
         </div>
-      </div>
+      </section>
+    </main>
 
-      <div class="modal-side">
-        <div class="ctrl-box">
-          <div class="ctrl-title">Tương tác không gian & Hàm sóng</div>
-          <div class="check-row">
-            <label class="chip-toggle"><input type="checkbox" id="m-pos" checked> Vùng dấu (+)</label>
-            <label class="chip-toggle"><input type="checkbox" id="m-neg" checked> Vùng dấu (−)</label>
-            <label class="chip-toggle"><input type="checkbox" id="m-node"> Mặt nút (ψ=0)</label>
-            <label class="chip-toggle"><input type="checkbox" id="m-cloud"> Phủ hạt e⁻</label>
-          </div>
+    <!-- PHẦN 2: TRANG bangTuanHoan.html ĐƯỢC LIÊN KẾT LIỀN MẠCH -->
+    <section id="view-periodic" class="tab-view periodic-wrapper" hidden aria-label="Bảng tuần hoàn các nguyên tố">
+      <iframe
+        id="periodic-frame"
+        src="./bangTuanHoan.html?embed=1"
+        title="Bảng tuần hoàn các nguyên tố hóa học"
+      ></iframe>
+    </section>
 
-          <!-- Bật/tắt AO thành phần (mô hình tổng quát) -->
-          <div id="sub-ao-box" style="display:none;margin-top:10px;padding-top:9px;border-top:1px dashed #cbd5e1">
-            <div class="ctrl-title" style="margin-bottom:6px">Bật / Tắt từng AO thành phần</div>
-            <div class="check-row" id="sub-ao-list"></div>
-          </div>
+    <script>
+      const navButtons = document.querySelectorAll('.nav-tab');
+      const homeView = document.getElementById('view-home');
+      const periodicView = document.getElementById('view-periodic');
+      const periodicFrame = document.getElementById('periodic-frame');
+      const selectedPill = document.getElementById('selected-element-pill');
 
-          <!-- Tương tác riêng cho phần xen phủ AO -->
-          <div id="overlap-box" style="display:none;margin-top:10px;padding-top:9px;border-top:1px dashed #cbd5e1">
-            <div class="ctrl-title" style="margin-bottom:6px">Mô phỏng & Chọn vùng xen phủ</div>
-            <div class="check-row" style="margin-bottom:8px">
-              <label class="chip-toggle"><input type="radio" name="ov-phase" value="bond" checked> Cùng dấu (Liên kết)</label>
-              <label class="chip-toggle"><input type="radio" name="ov-phase" value="anti"> Trái dấu (Phản liên kết)</label>
-              <label class="chip-toggle"><input type="checkbox" id="m-ov-signs" checked> Nhãn dấu (+/−)</label>
-            </div>
+      let pendingSymbol = null;
+      let frameReady = false;
 
-            <div style="margin-bottom:8px">
-              <div style="font-size:12.5px;color:#475569;margin-bottom:5px"><b>Bấm vào vùng xen phủ</b> (trên hình 3D hoặc nút dưới) để giải thích dấu:</div>
-              <div class="check-row" id="ov-zone-buttons"></div>
-            </div>
+      function switchView(viewName, elementSymbol) {
+        const isPeriodic = viewName === 'periodic';
+        homeView.hidden = isPeriodic;
+        periodicView.hidden = !isPeriodic;
 
-            <div class="slider-row">
-              <div style="display:flex;justify-content:space-between">
-                <span>Khoảng cách hai hạt nhân (R):</span>
-                <b id="ov-dist-val">1.45 Å (Xen phủ tối ưu)</b>
-              </div>
-              <input type="range" id="ov-dist" min="0.9" max="2.6" step="0.05" value="1.45">
-            </div>
-          </div>
-        </div>
+        navButtons.forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.view === viewName);
+        });
 
-        <!-- Khung giải thích chi tiết dấu của vùng xen phủ đang bấm chọn -->
-        <div class="zone-explain" id="zone-explain-box" style="display:none">
-          <div class="zone-explain-head">
-            <span id="zone-explain-title">Vùng xen phủ</span>
-            <span class="sign-pill sign-pos" id="zone-explain-sign">+</span>
-          </div>
-          <div id="zone-explain-body"></div>
-        </div>
-
-        <table class="info-table">
-          <tr><td>Ký hiệu / Loại</td><td id="info-sym"></td></tr>
-          <tr><td>Số lượng tử</td><td id="info-qn"></td></tr>
-          <tr><td>Phân bố electron</td><td id="info-elec"></td></tr>
-          <tr><td>Cấu trúc mặt nút</td><td id="info-node"></td></tr>
-        </table>
-
-        <div class="info-block" id="info-detail"></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-
-const items = [
-  // 1. MÔ HÌNH TỔNG QUÁT
-  {
-    grp: 'general', id: 'gen_s', name: 'Tổng quát phân lớp s (1s–3s)', badge: 'Tổng quát s',
-    type: 'gen_s',
-    shortDesc: '<b>Đối xứng cầu đồng tâm:</b> Các lớp 1s, 2s, 3s lồng vào nhau qua các mặt cầu nút.',
-    qn: 'n = 1, 2, 3 · l = 0 · mₗ = 0',
-    elec: 'Mỗi lớp tối đa 2e⁻ (1s², 2s², 3s²)',
-    nodeDesc: 'n − 1 mặt cầu nút đồng tâm (1s: 0; 2s: 1; 3s: 2)',
-    signDetail: '<b>Dấu không gian:</b> Mỗi lớp vỏ cầu đổi dấu luân phiên khi đi xuyên qua một mặt cầu nút (lõi 1s dương → vỏ 2s âm → vỏ 3s dương).<br><b>Phân bố e⁻:</b> Mật độ xác suất chỉ phụ thuộc bán kính r, đồng đều theo mọi hướng không gian (đối xứng cầu hoàn hảo).',
-    subs: [
-      { id: 's1', label: 'Lớp 1s (trong)', default: true },
-      { id: 's2', label: 'Lớp 2s (giữa)', default: true },
-      { id: 's3', label: 'Lớp 3s (ngoài)', default: true }
-    ]
-  },
-  {
-    grp: 'general', id: 'gen_p', name: 'Tổng quát phân lớp p (pₓ+pᵧ+p_z)', badge: 'Tổng quát p',
-    type: 'gen_p',
-    shortDesc: '<b>6 thùy trên 3 trục vuông góc:</b> Hợp nhất tạo phân bố mật độ e⁻ đối xứng cầu.',
-    qn: 'n ≥ 2 · l = 1 · mₗ = −1, 0, +1',
-    elec: '3 AO × 2e⁻ = tối đa 6e⁻ (p¹ → p⁶)',
-    nodeDesc: '3 mặt phẳng nút vuông góc nhau (xy, xz, yz)',
-    signDetail: '<b>Dấu không gian:</b> Mỗi trục x, y, z có một thùy dương (+) ở chiều dương và một thùy âm (−) ở chiều âm.<br><b>Phân bố e⁻:</b> Theo định lý Unsöld, khi phân lớp p bão hòa (p⁶) hoặc bán bão hòa (p³), tổng mật độ xác suất |ψₓ|² + |ψᵧ|² + |ψ_z|² có dạng đối xứng cầu.',
-    subs: [
-      { id: 'px', label: '2pₓ (trục x)', default: true },
-      { id: 'py', label: '2pᵧ (trục y)', default: true },
-      { id: 'pz', label: '2p_z (trục z)', default: true }
-    ]
-  },
-  {
-    grp: 'general', id: 'gen_d', name: 'Tổng quát phân lớp d (5 orbital d)', badge: 'Tổng quát d',
-    type: 'gen_d',
-    shortDesc: '<b>Tổ hợp 5 AO d:</b> Nhóm trục (e_g) và nhóm xen giữa trục (t₂_g) lấp đầy không gian.',
-    qn: 'n ≥ 3 · l = 2 · mₗ = −2, −1, 0, +1, +2',
-    elec: '5 AO × 2e⁻ = tối đa 10e⁻ (d¹ → d¹⁰)',
-    nodeDesc: 'Mỗi AO có 2 mặt nút góc đi qua tâm',
-    signDetail: '<b>Dấu không gian:</b> Gồm 2 AO hướng dọc trục (d_z², dₓ²₋ᵧ²) và 3 AO hướng xen kẽ giữa các trục (dₓᵧ, dₓz, dᵧz), mỗi thùy mang dấu pha đan xen (+/−).<br><b>Phân bố e⁻:</b> Bật/tắt từng AO bên trên để thấy sự khác biệt giữa nhóm hướng trục và nhóm xen trục.',
-    subs: [
-      { id: 'dz2', label: '3d_z²', default: true },
-      { id: 'dx2y2', label: '3dₓ²₋ᵧ²', default: true },
-      { id: 'dxy', label: '3dₓᵧ', default: true },
-      { id: 'dxz', label: '3dₓz', default: true },
-      { id: 'dyz', label: '3dᵧz', default: true }
-    ]
-  },
-  {
-    grp: 'general', id: 'gen_f', name: 'Tổng quát phân lớp f (Tổ hợp 4f)', badge: 'Tổng quát f',
-    type: 'gen_f',
-    shortDesc: '<b>Tổ hợp đa thùy 3D:</b> Gồm nhóm thùy lập phương và nhóm thùy trục phức tạp.',
-    qn: 'n ≥ 4 · l = 3 · mₗ = −3 .. +3 (7 AO)',
-    elec: '7 AO × 2e⁻ = tối đa 14e⁻ (f¹ → f¹⁴)',
-    nodeDesc: 'Mỗi AO có 3 mặt nút góc giao nhau tại tâm',
-    signDetail: '<b>Dấu không gian:</b> Phân lớp f gồm 7 AO với các thùy phân bố dày đặc trong không gian 3 chiều, đổi dấu qua 3 mặt nút.<br><b>Phân bố e⁻:</b> Các electron 4f/5f nằm sâu bên trong lớp vỏ hóa trị, bị chắn yếu nên gây ra hiện tượng co Lantanit.',
-    subs: [
-      { id: 'fcube', label: 'Nhóm lập phương (8 thùy)', default: true },
-      { id: 'faxis', label: 'Nhóm trục & vòng', default: true }
-    ]
-  },
-
-  // 2. ORBITAL S
-  {
-    grp: 's', id: '1s', name: '1s orbital', badge: 'l = 0',
-    type: 's',
-    shortDesc: '<b>Dạng cầu đối xứng:</b> Toàn bộ không gian cùng một dấu (+), không có mặt nút.',
-    qn: 'n = 1 · l = 0 · mₗ = 0',
-    elec: 'Tối đa 2e⁻ (1s²)',
-    nodeDesc: '0 mặt nút (n − 1 = 0)',
-    signDetail: '<b>Dấu từng phần không gian:</b> Toàn bộ khối cầu mang duy nhất một dấu pha dương (+, màu xanh) ở mọi góc tọa độ (θ, φ).<br><b>Phân bố e⁻:</b> Xác suất tìm thấy electron đối xứng cầu hoàn hảo quanh hạt nhân, đạt cực đại tại bán kính Bohr r = 0,529 Å.'
-  },
-  {
-    grp: 's', id: '2s', name: '2s orbital', badge: 'l = 0 · 1 nút cầu',
-    type: 's2',
-    shortDesc: '<b>Hai lớp cầu đồng tâm:</b> Lõi trong (−) và vỏ ngoài (+) ngăn cách bởi 1 mặt cầu nút.',
-    qn: 'n = 2 · l = 0 · mₗ = 0',
-    elec: 'Tối đa 2e⁻ (2s²)',
-    nodeDesc: '1 mặt cầu nút tại r = 2a₀ (n − l − 1 = 1)',
-    signDetail: '<b>Dấu từng phần không gian:</b> Vùng lõi cầu sát hạt nhân mang dấu âm (−, đỏ), bao bọc bên ngoài bởi lớp vỏ cầu mang dấu dương (+, xanh).<br><b>Phân bố e⁻:</b> Có 2 đỉnh xác suất theo bán kính; mặt cầu ở giữa là vùng cấm (ψ = 0) phân tách hai miền.'
-  },
-
-  // 3. ORBITAL P
-  {
-    grp: 'p', id: '2px', name: '2pₓ orbital', badge: 'l = 1 · Trục x',
-    type: 'p', axis: 'x',
-    shortDesc: '<b>Hai thùy dọc trục x:</b> Miền +x dấu (+), miền −x dấu (−), mặt phẳng nút yz.',
-    qn: 'n = 2 · l = 1 · mₗ = ±1',
-    elec: 'Tối đa 2e⁻',
-    nodeDesc: '1 mặt phẳng nút yz (x = 0)',
-    signDetail: '<b>Dấu từng phần không gian:</b> Thùy nằm trên nửa trục dương (+x) mang dấu (+) màu xanh; thùy nằm trên nửa trục âm (−x) mang dấu (−) màu đỏ.<br><b>Phân bố e⁻:</b> Electron tập trung dọc trục x về hai phía hạt nhân; mật độ e⁻ bằng 0 trên toàn bộ mặt phẳng yz.'
-  },
-  {
-    grp: 'p', id: '2py', name: '2pᵧ orbital', badge: 'l = 1 · Trục y',
-    type: 'p', axis: 'y',
-    shortDesc: '<b>Hai thùy dọc trục y:</b> Miền +y dấu (+), miền −y dấu (−), mặt phẳng nút xz.',
-    qn: 'n = 2 · l = 1 · mₗ = ±1',
-    elec: 'Tối đa 2e⁻',
-    nodeDesc: '1 mặt phẳng nút xz (y = 0)',
-    signDetail: '<b>Dấu từng phần không gian:</b> Thùy hướng theo +y mang dấu (+) màu xanh; thùy hướng theo −y mang dấu (−) màu đỏ.<br><b>Phân bố e⁻:</b> Electron phân bố đối xứng dọc trục y và hoàn toàn triệt tiêu tại mặt phẳng nút xz.'
-  },
-  {
-    grp: 'p', id: '2pz', name: '2p_z orbital', badge: 'l = 1 · Trục z',
-    type: 'p', axis: 'z',
-    shortDesc: '<b>Hai thùy dọc trục z:</b> Miền +z dấu (+), miền −z dấu (−), mặt phẳng nút xy.',
-    qn: 'n = 2 · l = 1 · mₗ = 0',
-    elec: 'Tối đa 2e⁻',
-    nodeDesc: '1 mặt phẳng nút xy (z = 0)',
-    signDetail: '<b>Dấu từng phần không gian:</b> Thùy phía trên (+z) mang dấu (+) màu xanh; thùy phía dưới (−z) mang dấu (−) màu đỏ.<br><b>Phân bố e⁻:</b> Mật độ xác suất tập trung dọc trục thẳng đứng z, mặt phẳng xích đạo xy là mặt phẳng nút.'
-  },
-
-  // 4. ORBITAL D
-  {
-    grp: 'd', id: '3dz2', name: '3d_z² orbital', badge: 'l = 2 · Trục z',
-    type: 'dz',
-    shortDesc: '<b>Hai thùy trục z (+) và vòng xuyến xy (−):</b> Phân tách bởi 2 mặt nón nút.',
-    qn: 'n = 3 · l = 2 · mₗ = 0',
-    elec: 'Tối đa 2e⁻',
-    nodeDesc: '2 mặt nón nút (góc θ ≈ 54,7° và 125,3°)',
-    signDetail: '<b>Dấu từng phần không gian:</b> Cả hai thùy hướng dọc trục +z và −z đều mang dấu (+) màu xanh; vòng xuyến (torus) nằm trong mặt phẳng xy mang dấu (−) màu đỏ.<br><b>Phân bố e⁻:</b> Mật độ e⁻ tập trung mạnh dọc trục z và tạo thành vành đai tròn quanh hạt nhân trong mặt phẳng xy.'
-  },
-  {
-    grp: 'd', id: '3dx2y2', name: '3dₓ²₋ᵧ² orbital', badge: 'l = 2 · Trục x, y',
-    type: 'dx2',
-    shortDesc: '<b>Bốn thùy nằm dọc trục x, y:</b> Hai thùy trục x (+), hai thùy trục y (−).',
-    qn: 'n = 3 · l = 2 · mₗ = ±2',
-    elec: 'Tối đa 2e⁻',
-    nodeDesc: '2 mặt phẳng nút chéo (y = x và y = −x)',
-    signDetail: '<b>Dấu từng phần không gian:</b> Hai thùy nằm trên trục +x và −x mang dấu (+) màu xanh; hai thùy nằm trên trục +y và −y mang dấu (−) màu đỏ.<br><b>Phân bố e⁻:</b> Bốn thùy hướng thẳng vào các phối tử trên trục x, y nên chịu lực đẩy mạnh nhất trong trường tinh thể bát diện.'
-  },
-  {
-    grp: 'd', id: '3dxy', name: '3dₓᵧ orbital', badge: 'l = 2 · Mặt phẳng xy',
-    type: 'dplane', axis: 'xy',
-    shortDesc: '<b>Bốn thùy trong mặt phẳng xy:</b> Nằm xen giữa trục x, y (góc 45°).',
-    qn: 'n = 3 · l = 2 · mₗ = ±2',
-    elec: 'Tối đa 2e⁻',
-    nodeDesc: '2 mặt phẳng nút xz (y = 0) và yz (x = 0)',
-    signDetail: '<b>Dấu từng phần không gian:</b> Hai thùy ở góc phần tư (+x, +y) và (−x, −y) mang dấu (+) xanh; hai thùy ở (+x, −y) và (−x, +y) mang dấu (−) đỏ.<br><b>Phân bố e⁻:</b> Mật độ e⁻ tập trung theo đường phân giác các góc phần tư trong mặt phẳng xy, bằng 0 dọc theo hai trục x và y.'
-  },
-  {
-    grp: 'd', id: '3dxz', name: '3dₓz orbital', badge: 'l = 2 · Mặt phẳng xz',
-    type: 'dplane', axis: 'xz',
-    shortDesc: '<b>Bốn thùy trong mặt phẳng xz:</b> Nằm xen giữa trục x và trục z.',
-    qn: 'n = 3 · l = 2 · mₗ = ±1',
-    elec: 'Tối đa 2e⁻',
-    nodeDesc: '2 mặt phẳng nút xy (z = 0) và yz (x = 0)',
-    signDetail: '<b>Dấu từng phần không gian:</b> Hai thùy ở góc (+x, +z) và (−x, −z) mang dấu (+) xanh; hai thùy ở (+x, −z) và (−x, +z) mang dấu (−) đỏ.<br><b>Phân bố e⁻:</b> Phân bố đối xứng 4 thùy trong mặt phẳng đứng xz, không có mật độ e⁻ trên mặt phẳng xy và yz.'
-  },
-  {
-    grp: 'd', id: '3dyz', name: '3dᵧz orbital', badge: 'l = 2 · Mặt phẳng yz',
-    type: 'dplane', axis: 'yz',
-    shortDesc: '<b>Bốn thùy trong mặt phẳng yz:</b> Nằm xen giữa trục y và trục z.',
-    qn: 'n = 3 · l = 2 · mₗ = ±1',
-    elec: 'Tối đa 2e⁻',
-    nodeDesc: '2 mặt phẳng nút xy (z = 0) và xz (y = 0)',
-    signDetail: '<b>Dấu từng phần không gian:</b> Hai thùy ở góc (+y, +z) và (−y, −z) mang dấu (+) xanh; hai thùy ở (+y, −z) và (−y, +z) mang dấu (−) đỏ.<br><b>Phân bố e⁻:</b> Phân bố đối xứng 4 thùy trong mặt phẳng yz, mật độ e⁻ triệt tiêu trên mặt phẳng xy và xz.'
-  },
-
-  // 5. ORBITAL F
-  {
-    grp: 'f', id: '4f_xyz', name: '4f_xyz (8 thùy lập phương)', badge: 'l = 3',
-    type: 'f1',
-    shortDesc: '<b>8 thùy hướng về 8 góc bát phân:</b> Đan xen dấu (+/−) qua 3 mặt phẳng tọa độ.',
-    qn: 'n = 4 · l = 3 · mₗ = −2',
-    elec: 'Tối đa 2e⁻',
-    nodeDesc: '3 mặt phẳng nút vuông góc: xy, xz và yz',
-    signDetail: '<b>Dấu từng phần không gian:</b> Mỗi khi đi xuyên qua một trong ba mặt phẳng tọa độ (xy, xz, yz), dấu hàm sóng lại đảo từ (+) xanh sang (−) đỏ.<br><b>Phân bố e⁻:</b> Mật độ e⁻ chia đều vào 8 thùy hướng về 8 đỉnh hình lập phương.'
-  },
-  {
-    grp: 'f', id: '4f_z3', name: '4f_z³ (6 thùy + vòng xuyến)', badge: 'l = 3',
-    type: 'f2',
-    shortDesc: '<b>Cấu trúc đa thùy phức hợp:</b> Các thùy đan xen kèm vòng mật độ e⁻.',
-    qn: 'n = 4 · l = 3 · mₗ = 0',
-    elec: 'Tối đa 2e⁻',
-    nodeDesc: '3 mặt nút góc (1 mặt phẳng + 2 mặt nón)',
-    signDetail: '<b>Dấu từng phần không gian:</b> Các miền không gian đối xứng qua tâm mang dấu trái ngược nhau (+ xanh và − đỏ) phân tách bởi 3 bề mặt nút.<br><b>Phân bố e⁻:</b> Tối đa 2e⁻ phân bố trên hệ thống nhiều thùy có tính định hướng không gian cao.'
-  },
-
-  // 6. SỰ XEN PHỦ (XEN KẼ) CÁC AO — KÈM DỮ LIỆU DẤU & GIẢI THÍCH TỪNG VÙNG
-  {
-    grp: 'overlap', id: 'ov_ss', name: 'Xen phủ trục s – s (Liên kết σ)', badge: 'Liên kết σ',
-    type: 'ov_ss',
-    shortDesc: '<b>1 vùng xen phủ trục mang dấu (+):</b> Hai miền (+) của 1s_A và 1s_B giao thoa tăng cường.',
-    qn: 'Tổ hợp AO: 1s_A ± 1s_B → σ_s / σ*_s',
-    elec: 'Cặp e⁻ dùng chung tập trung giữa 2 hạt nhân',
-    nodeDesc: 'Liên kết (σ): 0 mặt nút giữa 2 nhân · Phản liên kết (σ*): 1 mặt nút ở giữa',
-    signDetail: '<b>Quy tắc dấu:</b> Toàn bộ AO s mang dấu (+). Khi hai AO 1s tiến lại gần nhau dọc trục x, vùng giao thoa ở giữa bảo toàn dấu (+) chung.',
-    zones: [
-      {
-        id: 'center',
-        label: 'Vùng xen phủ giữa hai hạt nhân',
-        bond: {
-          sign: '+', signType: 'pos',
-          reason: '<p><b>Tổ hợp pha:</b> AO 1s<sub>A</sub> <b>(+)</b> + AO 1s<sub>B</sub> <b>(+)</b> → Vùng xen phủ mang <b>dấu (+)</b>.</p><p><b>Giải thích:</b> Vì cả hai orbital cầu 1s đều có hàm sóng mang dấu dương (+) trên toàn miền không gian, khi chồng chập dọc trục x chúng <i>giao thoa cùng pha</i> (ψ = ψ<sub>A</sub> + ψ<sub>B</sub> &gt; 0). Điều này làm mật độ xác suất electron |ψ<sub>A</sub> + ψ<sub>B</sub>|² = ψ<sub>A</sub>² + ψ<sub>B</sub>² + 2ψ<sub>A</sub>ψ<sub>B</sub> tăng vọt ngay giữa hai hạt nhân, tạo lực hút tĩnh điện gắn kết hai nguyên tử.</p>'
-        },
-        anti: {
-          sign: '+ | 0 | −', signType: 'zero',
-          reason: '<p><b>Tổ hợp pha:</b> AO 1s<sub>A</sub> <b>(+)</b> + AO 1s<sub>B</sub> <b>(−)</b> → Vùng xen phủ bị <b>triệt tiêu đổi dấu (+ | 0 | −)</b>.</p><p><b>Giải thích:</b> Do hai AO mang dấu trái ngược nhau, tại mặt phẳng trung trực giữa hai hạt nhân giá trị hàm sóng bằng 0 (ψ<sub>A</sub> + ψ<sub>B</sub> = 0), hình thành <b>mặt phẳng nút</b>. Nửa vùng bên trái giữ dấu (+) của 1s<sub>A</sub>, nửa bên phải giữ dấu (−) của 1s<sub>B</sub>, mật độ electron giữa hai nhân bị đẩy ra ngoài.</p>'
+        if (isPeriodic) {
+          if (elementSymbol) {
+            sendElementToFrame(elementSymbol);
+          }
+          if (frameReady && periodicFrame.contentWindow) {
+            periodicFrame.contentWindow.postMessage({ type: 'REQUEST_RESIZE' }, '*');
+          }
+          history.replaceState(null, '', '#bang-tuan-hoan');
+        } else {
+          history.replaceState(null, '', '#trang-chu');
         }
       }
-    ]
-  },
-  {
-    grp: 'overlap', id: 'ov_sp', name: 'Xen phủ trục s – pₓ (Liên kết σ)', badge: 'Liên kết σ',
-    type: 'ov_sp',
-    shortDesc: '<b>1 vùng xen phủ trục mang dấu (+):</b> AO s (+) chồng chập với thùy trong (+) của 2pₓ.',
-    qn: 'Tổ hợp AO: 1s_A ± 2pₓ_B → σ_sp / σ*_sp',
-    elec: 'Mật độ e⁻ lệch về vùng xen phủ dọc trục nối 2 nhân',
-    nodeDesc: 'Mặt nút của pₓ giữ nguyên; thêm mặt nút giữa 2 nhân nếu trái dấu',
-    signDetail: '<b>Quy tắc dấu:</b> AO 2pₓ có hai thùy trái dấu (+ và −). Nguyên tử B hướng thùy cùng dấu (+) về phía AO s (+) của nguyên tử A để tạo liên kết σ (ví dụ H–F, H–Cl).',
-    zones: [
-      {
-        id: 'center',
-        label: 'Vùng xen phủ giữa 1s và thùy trong 2pₓ',
-        bond: {
-          sign: '+', signType: 'pos',
-          reason: '<p><b>Tổ hợp pha:</b> AO 1s<sub>A</sub> <b>(+)</b> + Thùy trái của 2p<sub>xB</sub> <b>(+)</b> → Vùng xen phủ mang <b>dấu (+)</b>.</p><p><b>Giải thích:</b> Orbital 1s mang dấu (+) tiến dọc trục x và xen phủ trực diện với thùy hướng vào trong của 2p<sub>x</sub> cũng mang dấu (+). Hai miền cùng dấu giao thoa tăng cường nên vùng xen phủ mang <b>dấu (+)</b>. Riêng thùy hướng ra ngoài (+x) của 2p<sub>x</sub> không tham gia xen phủ nên vẫn giữ nguyên <b>dấu (−)</b> ban đầu.</p>'
-        },
-        anti: {
-          sign: '+ | 0 | −', signType: 'zero',
-          reason: '<p><b>Tổ hợp pha:</b> AO 1s<sub>A</sub> <b>(+)</b> + Thùy trái của 2p<sub>xB</sub> <b>(−)</b> → <b>Triệt tiêu qua mặt nút (+ | 0 | −)</b>.</p><p><b>Giải thích:</b> Thùy hướng vào trong của 2p<sub>xB</sub> mang dấu (−) trái dấu với 1s<sub>A</sub> (+). Tại vùng giao thoa giữa hai hạt nhân xuất hiện mặt phẳng nút (ψ = 0) chia cắt vùng này thành nửa trái dấu (+) và nửa phải dấu (−), làm mất tính liên kết.</p>'
+
+      function sendElementToFrame(symbol) {
+        pendingSymbol = symbol;
+        if (frameReady && periodicFrame.contentWindow) {
+          periodicFrame.contentWindow.postMessage({ type: 'SELECT_ELEMENT', symbol }, '*');
         }
       }
-    ]
-  },
-  {
-    grp: 'overlap', id: 'ov_pp_sigma', name: 'Xen phủ trục pₓ – pₓ (Liên kết σ)', badge: 'Liên kết σ',
-    type: 'ov_pp_sigma',
-    shortDesc: '<b>1 vùng xen phủ trục mang dấu (+):</b> Hai thùy trong (+) của 2pₓ hướng đầu vào nhau.',
-    qn: 'Tổ hợp AO: 2pₓ_A ± 2pₓ_B → σ_p / σ*_p',
-    elec: 'Cặp e⁻ tập trung đậm đặc ngay giữa hai hạt nhân',
-    nodeDesc: 'Liên kết (σ): 2 mặt nút ngoài · Phản liên kết (σ*): 3 mặt nút',
-    signDetail: '<b>Quy tắc dấu:</b> Hai AO 2pₓ định hướng đồng trục x sao cho hai thùy hướng vào vùng giữa hai hạt nhân mang cùng dấu pha (+).',
-    zones: [
-      {
-        id: 'center',
-        label: 'Vùng xen phủ đầu giữa hai thùy 2pₓ',
-        bond: {
-          sign: '+', signType: 'pos',
-          reason: '<p><b>Tổ hợp pha:</b> Thùy phải của 2p<sub>xA</sub> <b>(+)</b> + Thùy trái của 2p<sub>xB</sub> <b>(+)</b> → Vùng xen phủ mang <b>dấu (+)</b>.</p><p><b>Giải thích:</b> Cả hai nguyên tử đều hướng thùy mang dấu (+) vào khoảng không gian giữa hai hạt nhân dọc trục x. Sự chồng chập đồng pha làm vùng giao thoa mang <b>dấu (+)</b> với mật độ electron rất cao (tạo liên kết σ bền vững, như trong Cl₂, F₂). Hai thùy hướng ra ngoài không xen phủ giữ nguyên dấu (−).</p>'
-        },
-        anti: {
-          sign: '+ | 0 | −', signType: 'zero',
-          reason: '<p><b>Tổ hợp pha:</b> Thùy phải 2p<sub>xA</sub> <b>(+)</b> + Thùy trái 2p<sub>xB</sub> <b>(−)</b> → <b>Đổi dấu qua mặt nút (+ | 0 | −)</b>.</p><p><b>Giải thích:</b> Hai thùy tiến vào nhau mang dấu trái ngược (+ và −), nên tại chính giữa hai hạt nhân hàm sóng triệt tiêu bằng 0, tạo thêm một mặt phẳng nút thẳng đứng chia vùng xen phủ thành nửa trái (+) và nửa phải (−).</p>'
+
+      periodicFrame.addEventListener('load', () => {
+        frameReady = true;
+        if (pendingSymbol) {
+          sendElementToFrame(pendingSymbol);
         }
-      }
-    ]
-  },
-  {
-    grp: 'overlap', id: 'ov_pp_pi', name: 'Xen phủ bên p_z – p_z (Liên kết π)', badge: 'Liên kết π',
-    type: 'ov_pp_pi',
-    shortDesc: '<b>2 vùng xen phủ khác dấu:</b> Vùng trên trục x mang <b>dấu (+)</b>, vùng dưới mang <b>dấu (−)</b>.',
-    qn: 'Tổ hợp AO: 2p_z_A ± 2p_z_B → π_p / π*_p',
-    elec: 'Phân bố ở 2 miền trên (+) và dưới (−) mặt phẳng nút xy',
-    nodeDesc: 'Mặt phẳng nút xy chứa trục nối 2 hạt nhân (mật độ e⁻ = 0 trên trục)',
-    signDetail: '<b>Điểm đặc trưng của liên kết π:</b> Mỗi AO p_z có 1 thùy trên (+) và 1 thùy dưới (−). Khi xen phủ bên song song, <b>cả hai cặp thùy đều giao thoa cùng lúc</b> nhưng tạo ra hai vùng xen phủ trái dấu nhau ở hai phía mặt phẳng nút xy!',
-    zones: [
-      {
-        id: 'top',
-        label: 'Vùng xen phủ phía trên (+z)',
-        bond: {
-          sign: '+', signType: 'pos',
-          reason: '<p><b>Tổ hợp pha vùng trên (+z):</b> Thùy trên 2p<sub>zA</sub> <b>(+)</b> + Thùy trên 2p<sub>zB</sub> <b>(+)</b> → Vùng xen phủ trên mang <b>dấu (+)</b>.</p><p><b>Giải thích:</b> Ở nửa không gian phía trên mặt phẳng xy (z &gt; 0), cả hai orbital 2p<sub>z</sub> đều có thùy mang dấu dương (+). Khi tiến lại gần nhau theo phương ngang, hai thùy (+) này xen phủ bên cùng pha nên vùng giao thoa phía trên mang <b>dấu (+)</b> và tập trung mật độ electron.</p>'
-        },
-        anti: {
-          sign: '+ | 0 | −', signType: 'zero',
-          reason: '<p><b>Tổ hợp pha vùng trên (+z):</b> Thùy trên 2p<sub>zA</sub> <b>(+)</b> + Thùy trên 2p<sub>zB</sub> <b>(−)</b> → <b>Triệt tiêu (+ | 0 | −)</b>.</p><p><b>Giải thích:</b> Ở nửa không gian trên, thùy trái mang dấu (+) còn thùy phải bị đảo pha mang dấu (−). Hai miền trái dấu triệt tiêu qua mặt phẳng nút thẳng đứng giữa hai nhân, làm đứt gãy vùng liên kết π phía trên.</p>'
-        }
-      },
-      {
-        id: 'bottom',
-        label: 'Vùng xen phủ phía dưới (−z)',
-        bond: {
-          sign: '−', signType: 'neg',
-          reason: '<p><b>Tổ hợp pha vùng dưới (−z):</b> Thùy dưới 2p<sub>zA</sub> <b>(−)</b> + Thùy dưới 2p<sub>zB</sub> <b>(−)</b> → Vùng xen phủ dưới mang <b>dấu (−)</b>.</p><p><b>Giải thích:</b> Ở nửa không gian phía dưới mặt phẳng xy (z &lt; 0), cả hai orbital 2p<sub>z</sub> đều có thùy mang dấu âm (−). Vì <i>cùng dấu âm</i> nên khi chồng chập chúng vẫn <b>giao thoa tăng cường</b> (ψ<sub>A</sub> + ψ<sub>B</sub> &lt; 0, nhưng bình phương mật độ |ψ<sub>A</sub> + ψ<sub>B</sub>|² &gt; 0 vẫn tăng mạnh!). Do đó vùng xen phủ dưới mang <b>dấu (−)</b> và vẫn góp phần tạo liên kết π bền vững.</p>'
-        },
-        anti: {
-          sign: '− | 0 | +', signType: 'zero',
-          reason: '<p><b>Tổ hợp pha vùng dưới (−z):</b> Thùy dưới 2p<sub>zA</sub> <b>(−)</b> + Thùy dưới 2p<sub>zB</sub> <b>(+)</b> → <b>Triệt tiêu (− | 0 | +)</b>.</p><p><b>Giải thích:</b> Ở nửa không gian dưới, thùy trái mang dấu (−) gặp thùy phải mang dấu (+). Sự ngược pha tạo mặt nút thẳng đứng ở giữa, đẩy mật độ electron ra hai phía ngoài.</p>'
-        }
-      }
-    ]
-  },
-  {
-    grp: 'overlap', id: 'ov_pd_pi', name: 'Xen phủ bên p_y – dₓᵧ (Liên kết π)', badge: 'Liên kết π (p–d)',
-    type: 'ov_pd_pi',
-    shortDesc: '<b>2 vùng xen phủ khác dấu:</b> Vùng trên trục x mang <b>dấu (+)</b>, vùng dưới mang <b>dấu (−)</b>.',
-    qn: 'Tổ hợp AO: 2p_y ± 3dₓᵧ → π(p–d)',
-    elec: 'Mật độ e⁻ phân bố ở hai phía trục liên kết x',
-    nodeDesc: 'Mặt phẳng nút xz đi qua trục liên nhân x',
-    signDetail: '<b>Quy tắc dấu p–d:</b> Orbital 2p_y đối xứng dấu (+ trên, − dưới) khớp hoàn hảo với hai thùy bên trái của 3dₓᵧ (+ góc trên-trái, − góc dưới-trái), tạo hai vùng xen phủ trái dấu ở hai phía trục x.',
-    zones: [
-      {
-        id: 'top',
-        label: 'Vùng xen phủ phía trên (+y)',
-        bond: {
-          sign: '+', signType: 'pos',
-          reason: '<p><b>Tổ hợp pha vùng trên (+y):</b> Thùy trên 2p<sub>y</sub> <b>(+)</b> + Thùy trên-trái 3d<sub>xy</sub> <b>(+)</b> → Vùng xen phủ trên mang <b>dấu (+)</b>.</p><p><b>Giải thích:</b> Trong góc phần tư (−x, +y) của AO 3d<sub>xy</sub>, tích tọa độ x·y đổi dấu chuẩn hóa thành pha dương (+), trùng khớp với pha dương (+) của thùy trên AO 2p<sub>y</sub>. Hai thùy cùng dấu (+) xen phủ bên tạo miền liên kết mang <b>dấu (+)</b> phía trên trục x.</p>'
-        },
-        anti: {
-          sign: '+ | 0 | −', signType: 'zero',
-          reason: '<p><b>Tổ hợp pha vùng trên (+y):</b> Thùy trên 2p<sub>y</sub> <b>(+)</b> + Thùy trên-trái 3d<sub>xy</sub> <b>(−)</b> → <b>Triệt tiêu (+ | 0 | −)</b>.</p><p><b>Giải thích:</b> Thùy trên của 2p<sub>y</sub> mang dấu (+) gặp thùy trên-trái của 3d<sub>xy</sub> mang dấu (−). Do ngược pha nên hàm sóng triệt tiêu qua mặt nút ngăn cách hai nguyên tử.</p>'
-        }
-      },
-      {
-        id: 'bottom',
-        label: 'Vùng xen phủ phía dưới (−y)',
-        bond: {
-          sign: '−', signType: 'neg',
-          reason: '<p><b>Tổ hợp pha vùng dưới (−y):</b> Thùy dưới 2p<sub>y</sub> <b>(−)</b> + Thùy dưới-trái 3d<sub>xy</sub> <b>(−)</b> → Vùng xen phủ dưới mang <b>dấu (−)</b>.</p><p><b>Giải thích:</b> Thùy dưới của AO 2p<sub>y</sub> mang dấu (−) và thùy góc dưới-trái của AO 3d<sub>xy</sub> cũng mang dấu (−). Hai miền <b>cùng dấu (−)</b> giao thoa cùng pha làm tăng mật độ electron ở phía dưới trục x, nên vùng xen phủ này mang <b>dấu (−)</b> (ngăn cách với vùng trên bởi mặt phẳng nút xz).</p>'
-        },
-        anti: {
-          sign: '− | 0 | +', signType: 'zero',
-          reason: '<p><b>Tổ hợp pha vùng dưới (−y):</b> Thùy dưới 2p<sub>y</sub> <b>(−)</b> + Thùy dưới-trái 3d<sub>xy</sub> <b>(+)</b> → <b>Triệt tiêu (− | 0 | +)</b>.</p><p><b>Giải thích:</b> Hai thùy ở nửa dưới mang dấu trái ngược (− và +), giao thoa ngược pha sinh ra mặt phẳng nút làm triệt tiêu liên kết π(p–d).</p>'
-        }
-      }
-    ]
-  }
-];
-
-const BLUE = 0x4387f5;
-const RED = 0xef607a;
-const OV_BLUE = 0x1d4ed8;
-const OV_RED = 0xbe123c;
-const OV_ZERO = 0x475569;
-const NODE_COLOR = 0x64748b;
-const views = [];
-
-let globalStyle = 'solid';
-let globalShowNodes = false;
-let globalShowOvSigns = true;
-
-// 1 WebGLRenderer dùng chung cho toàn bộ lưới thẻ (tránh lỗi mất context WebGL)
-const sharedCanvas = document.createElement('canvas');
-const sharedRenderer = new THREE.WebGLRenderer({
-  canvas: sharedCanvas,
-  antialias: true,
-  preserveDrawingBuffer: true
-});
-
-function makeAxisLabel(text, color) {
-  const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 128;
-  const ctx = c.getContext('2d');
-  ctx.font = 'italic bold 74px Georgia, serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineWidth = 11;
-  ctx.strokeStyle = 'rgba(255,255,255,0.94)';
-  ctx.strokeText(text, 64, 64);
-  ctx.fillStyle = color;
-  ctx.fillText(text, 64, 64);
-
-  const tex = new THREE.CanvasTexture(c);
-  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
-  const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(0.42, 0.42, 1);
-  sprite.renderOrder = 12;
-  return sprite;
-}
-
-// Tạo nhãn dấu (+, −, +|0|−) gắn nổi bật trên từng vùng xen phủ
-function makeSignBadge(text, bgColor, isSelected = false, scaleMul = 1.0) {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 128;
-  const ctx = c.getContext('2d');
-
-  const padX = text.length > 2 ? 22 : 68;
-  const padY = 24;
-  const w = 256 - padX * 2;
-  const h = 128 - padY * 2;
-
-  ctx.beginPath();
-  ctx.roundRect(padX, padY, w, h, 26);
-  ctx.fillStyle = bgColor;
-  ctx.fill();
-
-  ctx.lineWidth = isSelected ? 10 : 6;
-  ctx.strokeStyle = isSelected ? '#facc15' : '#ffffff';
-  ctx.stroke();
-
-  ctx.font = text.length > 2 ? 'bold 42px system-ui, Arial' : 'bold 62px system-ui, Arial';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText(text, 128, 66);
-
-  const tex = new THREE.CanvasTexture(c);
-  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
-  const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(0.95 * scaleMul, 0.475 * scaleMul, 1);
-  sprite.renderOrder = 20;
-  return sprite;
-}
-
-function createAxesGroup() {
-  const axes = new THREE.Group();
-  const arrow = (a, b, c) => {
-    const v = new THREE.Vector3(...b).sub(new THREE.Vector3(...a));
-    axes.add(new THREE.ArrowHelper(v.clone().normalize(), new THREE.Vector3(...a), v.length(), c, 0.13, 0.07));
-  };
-  arrow([-1.55, 0, 0], [1.55, 0, 0], 0xe34b4b);
-  arrow([0, -1.55, 0], [0, 1.55, 0], 0x29a36a);
-  arrow([0, 0, -1.55], [0, 0, 1.55], 0x4387f5);
-
-  const lx = makeAxisLabel('x', '#d93838');
-  lx.position.set(1.76, 0, 0);
-  const ly = makeAxisLabel('y', '#1f8f5b');
-  ly.position.set(0, 1.76, 0);
-  const lz = makeAxisLabel('z', '#2f72e0');
-  lz.position.set(0, 0, 1.76);
-
-  axes.add(lx, ly, lz);
-  return axes;
-}
-
-function createLobeCloud(pos, scale, colorHex, count = 240) {
-  const positions = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    const u = Math.random() * 2 - 1;
-    const theta = Math.random() * Math.PI * 2;
-    const r = Math.pow(Math.random(), 0.55);
-    const s = Math.sqrt(1 - u * u);
-    positions[i * 3] = pos[0] + r * s * Math.cos(theta) * scale[0];
-    positions[i * 3 + 1] = pos[1] + r * s * Math.sin(theta) * scale[1];
-    positions[i * 3 + 2] = pos[2] + r * u * scale[2];
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const mat = new THREE.PointsMaterial({
-    color: colorHex,
-    size: 0.042,
-    transparent: true,
-    opacity: 0.85,
-    depthWrite: false
-  });
-  return new THREE.Points(geo, mat);
-}
-
-function createTorusCloud(radius, tube, rot, colorHex, count = 320) {
-  const positions = new Float32Array(count * 3);
-  const euler = new THREE.Euler(...rot);
-  const vec = new THREE.Vector3();
-  for (let i = 0; i < count; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const b = Math.random() * Math.PI * 2;
-    const rTube = Math.pow(Math.random(), 0.5) * tube;
-    const R = radius + rTube * Math.cos(b);
-    vec.set(R * Math.cos(a), R * Math.sin(a), rTube * Math.sin(b));
-    vec.applyEuler(euler);
-    positions[i * 3] = vec.x;
-    positions[i * 3 + 1] = vec.y;
-    positions[i * 3 + 2] = vec.z;
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const mat = new THREE.PointsMaterial({
-    color: colorHex,
-    size: 0.042,
-    transparent: true,
-    opacity: 0.85,
-    depthWrite: false
-  });
-  return new THREE.Points(geo, mat);
-}
-
-// Dựng mô hình 3D và trả về danh sách các mesh vùng xen phủ có thể bấm chọn (interactiveZones)
-function buildModel(root, item, opts = {}) {
-  root.clear();
-  const interactiveZones = [];
-
-  const {
-    style = 'solid',
-    showPos = true,
-    showNeg = true,
-    showNodes = false,
-    addCloudOverlay = false,
-    enabledSubs = null,
-    ovDist = 1.45,
-    ovAnti = false,
-    showOvSigns = true,
-    selectedZoneId = null,
-    isModal = false
-  } = opts;
-
-  const isWire = style === 'wire';
-  const isCloudOnly = style === 'cloud';
-  const drawSurface = !isCloudOnly;
-  const drawCloud = isCloudOnly || addCloudOverlay;
-
-  const isSubOn = (subId) => !enabledSubs || enabledSubs[subId] !== false;
-
-  const addLobe = (p, s, isPositive, opacity = 0.82, subId = 'main') => {
-    if (!isSubOn(subId)) return;
-    if (isPositive && !showPos) return;
-    if (!isPositive && !showNeg) return;
-    const color = isPositive ? BLUE : RED;
-
-    if (drawSurface) {
-      const o = new THREE.Mesh(
-        new THREE.SphereGeometry(1, 30, 20),
-        new THREE.MeshStandardMaterial({
-          color,
-          transparent: true,
-          opacity: isWire ? 0.6 : opacity,
-          wireframe: isWire,
-          side: THREE.DoubleSide,
-          depthWrite: opacity >= 0.72 && !isWire
-        })
-      );
-      o.position.set(...p);
-      o.scale.set(...s);
-      root.add(o);
-    }
-    if (drawCloud) {
-      root.add(createLobeCloud(p, s, color, isCloudOnly ? 300 : 180));
-    }
-  };
-
-  const addTorus = (r, t, rot, isPositive, opacity = 0.78, subId = 'main') => {
-    if (!isSubOn(subId)) return;
-    if (isPositive && !showPos) return;
-    if (!isPositive && !showNeg) return;
-    const color = isPositive ? BLUE : RED;
-
-    if (drawSurface) {
-      const o = new THREE.Mesh(
-        new THREE.TorusGeometry(r, t, 18, 60),
-        new THREE.MeshStandardMaterial({
-          color,
-          transparent: true,
-          opacity: isWire ? 0.6 : opacity,
-          wireframe: isWire,
-          depthWrite: !isWire
-        })
-      );
-      o.rotation.set(...rot);
-      root.add(o);
-    }
-    if (drawCloud) {
-      root.add(createTorusCloud(r, t, rot, color, isCloudOnly ? 340 : 200));
-    }
-  };
-
-  // Vẽ khối vùng xen phủ nổi bật + nhãn dấu (+, −, +|0|−) có thể nhấp chuột trực tiếp
-  const addOverlapZone = (zoneId, pos, scale, signType) => {
-    if (ovDist > 2.15) return; // Hai nguyên tử ở xa nhau, chưa xen phủ
-
-    const isSelected = isModal && selectedZoneId === zoneId;
-    let zoneColor = OV_BLUE;
-    let badgeBg = '#1d4ed8';
-    let badgeText = '+';
-
-    if (signType === 'neg') {
-      zoneColor = OV_RED;
-      badgeBg = '#be123c';
-      badgeText = '−';
-    } else if (signType === 'zero') {
-      zoneColor = OV_ZERO;
-      badgeBg = '#475569';
-      badgeText = zoneId === 'bottom' ? '− | 0 | +' : '+ | 0 | −';
-    }
-
-    // Khối lens biểu diễn vùng không gian giao thoa
-    const zoneGeo = new THREE.SphereGeometry(1, 26, 18);
-    const zoneMat = new THREE.MeshStandardMaterial({
-      color: isSelected ? 0xf59e0b : zoneColor,
-      emissive: isSelected ? 0xb45309 : zoneColor,
-      emissiveIntensity: isSelected ? 0.35 : 0.16,
-      transparent: true,
-      opacity: isSelected ? 0.92 : 0.76,
-      depthWrite: false
-    });
-    const zoneMesh = new THREE.Mesh(zoneGeo, zoneMat);
-    zoneMesh.position.set(...pos);
-    zoneMesh.scale.set(...scale);
-    zoneMesh.userData.zoneId = zoneId;
-    zoneMesh.renderOrder = 6;
-    root.add(zoneMesh);
-    interactiveZones.push(zoneMesh);
-
-    // Viền lưới làm nổi bật ranh giới vùng xen phủ
-    const wireRing = new THREE.Mesh(
-      zoneGeo,
-      new THREE.MeshBasicMaterial({
-        color: isSelected ? 0xfef08a : 0xffffff,
-        wireframe: true,
-        transparent: true,
-        opacity: isSelected ? 0.55 : 0.22
-      })
-    );
-    zoneMesh.add(wireRing);
-
-    // Nhãn dấu (+ / − / +|0|−) gắn nổi ngay tại vùng xen phủ
-    if (showOvSigns) {
-      const badge = makeSignBadge(badgeText, badgeBg, isSelected, isModal ? 1.15 : 0.95);
-      badge.position.set(pos[0], pos[1], pos[2] + (scale[2] * 0.55));
-      badge.userData.zoneId = zoneId;
-      root.add(badge);
-      interactiveZones.push(badge);
-    }
-  };
-
-  const addNodalPlane = (rot, pos = [0, 0, 0], size = 2.65, forceShow = false) => {
-    if (!showNodes && !forceShow) return null;
-    const plane = new THREE.Mesh(
-      new THREE.PlaneGeometry(size, size),
-      new THREE.MeshBasicMaterial({
-        color: NODE_COLOR,
-        transparent: true,
-        opacity: 0.22,
-        side: THREE.DoubleSide,
-        depthWrite: false
-      })
-    );
-    plane.position.set(...pos);
-    plane.rotation.set(...rot);
-    const edges = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.PlaneGeometry(size, size)),
-      new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.55 })
-    );
-    plane.add(edges);
-    root.add(plane);
-    return plane;
-  };
-
-  const addNodalSphere = (radius) => {
-    if (!showNodes) return;
-    const sph = new THREE.Mesh(
-      new THREE.SphereGeometry(radius, 24, 18),
-      new THREE.MeshBasicMaterial({
-        color: NODE_COLOR,
-        transparent: true,
-        opacity: 0.2,
-        wireframe: true
-      })
-    );
-    root.add(sph);
-  };
-
-  const addNodalCones = () => {
-    if (!showNodes) return;
-    const h = 1.25;
-    const r = h * Math.tan(54.735 * Math.PI / 180);
-    const mat = new THREE.MeshBasicMaterial({
-      color: NODE_COLOR,
-      transparent: true,
-      opacity: 0.2,
-      side: THREE.DoubleSide,
-      depthWrite: false
-    });
-    const c1 = new THREE.Mesh(new THREE.ConeGeometry(r, h, 32, 1, true), mat);
-    c1.rotation.x = Math.PI / 2;
-    c1.position.z = h / 2;
-    const c2 = new THREE.Mesh(new THREE.ConeGeometry(r, h, 32, 1, true), mat);
-    c2.rotation.x = -Math.PI / 2;
-    c2.position.z = -h / 2;
-    root.add(c1, c2);
-  };
-
-  const addNucleus = (x) => {
-    const nuc = new THREE.Mesh(
-      new THREE.SphereGeometry(0.085, 16, 12),
-      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 })
-    );
-    nuc.position.set(x, 0, 0);
-    nuc.renderOrder = 8;
-    root.add(nuc);
-  };
-
-  const t = item.type;
-
-  // 1. MÔ HÌNH TỔNG QUÁT
-  if (t === 'gen_s') {
-    addLobe([0, 0, 0], [0.45, 0.45, 0.45], true, 0.88, 's1');
-    addNodalSphere(0.65);
-    addLobe([0, 0, 0], [0.85, 0.85, 0.85], false, 0.42, 's2');
-    addNodalSphere(1.03);
-    addLobe([0, 0, 0], [1.22, 1.22, 1.22], true, 0.26, 's3');
-  }
-  if (t === 'gen_p') {
-    ['px', 'py', 'pz'].forEach((sub, k) => {
-      [-1, 1].forEach(n => {
-        const p = [0, 0, 0], s = [0.42, 0.42, 0.42];
-        p[k] = n * 0.68;
-        s[k] = 0.96;
-        addLobe(p, s, n > 0, 0.72, sub);
+        periodicFrame.contentWindow.postMessage({ type: 'REQUEST_RESIZE' }, '*');
       });
-    });
-    addNodalPlane([0, Math.PI / 2, 0]);
-    addNodalPlane([Math.PI / 2, 0, 0]);
-    addNodalPlane([0, 0, 0]);
-  }
-  if (t === 'gen_d') {
-    addLobe([0, 0, 0.78], [0.36, 0.36, 0.78], true, 0.68, 'dz2');
-    addLobe([0, 0, -0.78], [0.36, 0.36, 0.78], true, 0.68, 'dz2');
-    addTorus(0.62, 0.13, [0, 0, 0], false, 0.65, 'dz2');
-    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([x, y], i) => {
-      addLobe([x * 0.72, y * 0.72, 0], [0.52, 0.52, 0.38], i < 2, 0.64, 'dx2y2');
-    });
-    [
-      { sub: 'dxy', uv: [0, 1] },
-      { sub: 'dxz', uv: [0, 2] },
-      { sub: 'dyz', uv: [1, 2] }
-    ].forEach(({ sub, uv }) => {
-      [[1, 1], [-1, -1], [1, -1], [-1, 1]].forEach((q, i) => {
-        const p = [0, 0, 0], s = [0.36, 0.36, 0.36];
-        p[uv[0]] = q[0] * 0.62;
-        p[uv[1]] = q[1] * 0.62;
-        s[uv[0]] = 0.66;
-        s[uv[1]] = 0.66;
-        addLobe(p, s, i < 2, 0.58, sub);
+
+      navButtons.forEach((btn) => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
       });
-    });
-    addNodalPlane([0, Math.PI / 2, 0]);
-    addNodalPlane([Math.PI / 2, 0, 0]);
-    addNodalPlane([0, 0, 0]);
-  }
-  if (t === 'gen_f') {
-    [[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1],[1,1,-1],[1,-1,1],[-1,1,1],[-1,-1,-1]].forEach((d, i) => {
-      const n = Math.hypot(...d);
-      addLobe(d.map(v => v / n * 0.76), [0.38, 0.38, 0.38], i < 4, 0.74, 'fcube');
-    });
-    [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].forEach((d, i) => {
-      addLobe(d.map(v => v * 0.85), [0.32, 0.32, 0.32], i % 2 === 0, 0.66, 'faxis');
-    });
-    addTorus(0.55, 0.1, [Math.PI / 2, 0, 0], false, 0.65, 'faxis');
-    addNodalPlane([0, Math.PI / 2, 0]);
-    addNodalPlane([Math.PI / 2, 0, 0]);
-    addNodalPlane([0, 0, 0]);
-  }
 
-  // 2. ORBITAL S
-  if (t === 's') {
-    addLobe([0, 0, 0], [1.1, 1.1, 1.1], true, 0.85);
-  }
-  if (t === 's2') {
-    addLobe([0, 0, 0], [0.52, 0.52, 0.52], false, 0.9);
-    addNodalSphere(0.76);
-    addLobe([0, 0, 0], [1.14, 1.14, 1.14], true, 0.44);
-  }
-
-  // 3. ORBITAL P
-  if (t === 'p') {
-    const k = item.axis === 'x' ? 0 : item.axis === 'y' ? 1 : 2;
-    [-1, 1].forEach(n => {
-      const p = [0, 0, 0], s = [0.52, 0.52, 0.52];
-      p[k] = n * 0.7;
-      s[k] = 1.0;
-      addLobe(p, s, n > 0, 0.86);
-    });
-    if (item.axis === 'x') addNodalPlane([0, Math.PI / 2, 0]);
-    if (item.axis === 'y') addNodalPlane([Math.PI / 2, 0, 0]);
-    if (item.axis === 'z') addNodalPlane([0, 0, 0]);
-  }
-
-  // 4. ORBITAL D
-  if (t === 'dz') {
-    addLobe([0, 0, 0.8], [0.45, 0.45, 0.82], true, 0.86);
-    addLobe([0, 0, -0.8], [0.45, 0.45, 0.82], true, 0.86);
-    addTorus(0.65, 0.16, [0, 0, 0], false, 0.82);
-    addNodalCones();
-  }
-  if (t === 'dx2') {
-    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([x, y], i) => {
-      addLobe([x * 0.75, y * 0.75, 0], [0.6, 0.6, 0.46], i < 2, 0.86);
-    });
-    const p1 = addNodalPlane([0, Math.PI / 2, 0]);
-    if (p1) p1.rotateY(Math.PI / 4);
-    const p2 = addNodalPlane([0, Math.PI / 2, 0]);
-    if (p2) p2.rotateY(-Math.PI / 4);
-  }
-  if (t === 'dplane') {
-    const uv = item.axis === 'xy' ? [0, 1] : item.axis === 'xz' ? [0, 2] : [1, 2];
-    [[1, 1], [-1, -1], [1, -1], [-1, 1]].forEach((q, i) => {
-      const p = [0, 0, 0], s = [0.45, 0.45, 0.45];
-      p[uv[0]] = q[0] * 0.66;
-      p[uv[1]] = q[1] * 0.66;
-      s[uv[0]] = 0.75;
-      s[uv[1]] = 0.75;
-      addLobe(p, s, i < 2, 0.86);
-    });
-    if (item.axis === 'xy') { addNodalPlane([0, Math.PI / 2, 0]); addNodalPlane([Math.PI / 2, 0, 0]); }
-    if (item.axis === 'xz') { addNodalPlane([0, 0, 0]); addNodalPlane([0, Math.PI / 2, 0]); }
-    if (item.axis === 'yz') { addNodalPlane([0, 0, 0]); addNodalPlane([Math.PI / 2, 0, 0]); }
-  }
-
-  // 5. ORBITAL F
-  if (t === 'f1' || t === 'f2') {
-    [[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1],[1,1,-1],[1,-1,1],[-1,1,1],[-1,-1,-1]].forEach((d, i) => {
-      const n = Math.hypot(...d);
-      addLobe(d.map(v => v / n * 0.75), [0.42, 0.42, 0.42], i < 4, 0.86);
-    });
-    if (t === 'f2') addTorus(0.52, 0.12, [Math.PI / 2, 0, 0], false, 0.8);
-    addNodalPlane([0, Math.PI / 2, 0]);
-    addNodalPlane([Math.PI / 2, 0, 0]);
-    addNodalPlane([0, 0, 0]);
-  }
-
-  // 6. SỰ XEN PHỦ CÁC AO — KÈM VÙNG GIAO THOA & DẤU CỦA TỪNG VÙNG
-  if (t.startsWith('ov_')) {
-    const rightSign = !ovAnti;
-    const overlapStrength = Math.max(0.18, (2.15 - ovDist) * 0.48);
-
-    if (t === 'ov_ss') {
-      const xL = -ovDist / 2, xR = ovDist / 2;
-      addNucleus(xL);
-      addNucleus(xR);
-      if (ovAnti) addNodalPlane([0, Math.PI / 2, 0], [0, 0, 0], 2.4, true);
-      addLobe([xL, 0, 0], [0.86, 0.86, 0.86], true, 0.56);
-      addLobe([xR, 0, 0], [0.86, 0.86, 0.86], rightSign, 0.56);
-
-      addOverlapZone(
-        'center',
-        [0, 0, 0],
-        [overlapStrength * 0.78, 0.58, 0.58],
-        ovAnti ? 'zero' : 'pos'
-      );
-    }
-
-    if (t === 'ov_sp') {
-      const xL = -ovDist / 2, xR = ovDist / 2;
-      addNucleus(xL);
-      addNucleus(xR);
-      if (ovAnti) addNodalPlane([0, Math.PI / 2, 0], [0, 0, 0], 2.4, true);
-      addLobe([xL - 0.1, 0, 0], [0.8, 0.8, 0.8], true, 0.56);
-      addLobe([xR - 0.56, 0, 0], [0.84, 0.46, 0.46], rightSign, 0.62);
-      addLobe([xR + 0.56, 0, 0], [0.84, 0.46, 0.46], !rightSign, 0.68);
-      addNodalPlane([0, Math.PI / 2, 0], [xR, 0, 0], 2.0);
-
-      addOverlapZone(
-        'center',
-        [-0.08, 0, 0],
-        [overlapStrength * 0.75, 0.44, 0.44],
-        ovAnti ? 'zero' : 'pos'
-      );
-    }
-
-    if (t === 'ov_pp_sigma') {
-      const xL = -ovDist / 2, xR = ovDist / 2;
-      addNucleus(xL);
-      addNucleus(xR);
-      if (ovAnti) addNodalPlane([0, Math.PI / 2, 0], [0, 0, 0], 2.4, true);
-      addLobe([xL - 0.54, 0, 0], [0.82, 0.45, 0.45], false, 0.68);
-      addLobe([xL + 0.54, 0, 0], [0.82, 0.45, 0.45], true, 0.62);
-      addLobe([xR - 0.54, 0, 0], [0.82, 0.45, 0.45], rightSign, 0.62);
-      addLobe([xR + 0.54, 0, 0], [0.82, 0.45, 0.45], !rightSign, 0.68);
-      addNodalPlane([0, Math.PI / 2, 0], [xL, 0, 0], 1.9);
-      addNodalPlane([0, Math.PI / 2, 0], [xR, 0, 0], 1.9);
-
-      addOverlapZone(
-        'center',
-        [0, 0, 0],
-        [overlapStrength * 0.82, 0.42, 0.42],
-        ovAnti ? 'zero' : 'pos'
-      );
-    }
-
-    if (t === 'ov_pp_pi') {
-      const dPi = ovDist * 0.78;
-      const lX = -dPi / 2, rX = dPi / 2;
-      addNucleus(lX);
-      addNucleus(rX);
-      if (ovAnti) addNodalPlane([0, Math.PI / 2, 0], [0, 0, 0], 2.5, true);
-
-      addLobe([lX, 0, 0.64], [0.52, 0.46, 0.86], true, 0.58);
-      addLobe([lX, 0, -0.64], [0.52, 0.46, 0.86], false, 0.58);
-      addLobe([rX, 0, 0.64], [0.52, 0.46, 0.86], rightSign, 0.58);
-      addLobe([rX, 0, -0.64], [0.52, 0.46, 0.86], !rightSign, 0.58);
-      addNodalPlane([0, 0, 0], [0, 0, 0], 2.6);
-
-      // 2 vùng xen phủ bên trên (+z) và bên dưới (-z) mang dấu trái ngược nhau (+ và −)
-      const piW = Math.max(0.18, (1.85 - dPi) * 0.52);
-      addOverlapZone('top', [0, 0, 0.64], [piW, 0.38, 0.68], ovAnti ? 'zero' : 'pos');
-      addOverlapZone('bottom', [0, 0, -0.64], [piW, 0.38, 0.68], ovAnti ? 'zero' : 'neg');
-    }
-
-    if (t === 'ov_pd_pi') {
-      const dPd = ovDist * 0.88;
-      const lX = -dPd / 2 - 0.1, rX = dPd / 2 + 0.1;
-      addNucleus(lX);
-      addNucleus(rX);
-      if (ovAnti) addNodalPlane([0, Math.PI / 2, 0], [0, 0, 0], 2.5, true);
-
-      // 2p_y bên trái
-      addLobe([lX, 0.62, 0], [0.5, 0.84, 0.45], true, 0.58);
-      addLobe([lX, -0.62, 0], [0.5, 0.84, 0.45], false, 0.58);
-      // 3d_xy bên phải
-      addLobe([rX - 0.52, 0.52, 0], [0.62, 0.62, 0.42], rightSign, 0.58);
-      addLobe([rX + 0.52, -0.52, 0], [0.62, 0.62, 0.42], rightSign, 0.66);
-      addLobe([rX - 0.52, -0.52, 0], [0.62, 0.62, 0.42], !rightSign, 0.58);
-      addLobe([rX + 0.52, 0.52, 0], [0.62, 0.62, 0.42], !rightSign, 0.66);
-      addNodalPlane([Math.PI / 2, 0, 0], [0, 0, 0], 2.7);
-
-      // 2 vùng xen phủ trên (+y) và dưới (-y) mang dấu (+) và (−)
-      const pdW = Math.max(0.18, (2.1 - dPd) * 0.45);
-      addOverlapZone('top', [-0.08, 0.58, 0], [pdW, 0.52, 0.36], ovAnti ? 'zero' : 'pos');
-      addOverlapZone('bottom', [-0.08, -0.58, 0], [pdW, 0.52, 0.36], ovAnti ? 'zero' : 'neg');
-    }
-  }
-
-  return interactiveZones;
-}
-
-// =========================================================================
-// CỬA SỔ PHỤ PHÓNG TO & TƯƠNG TÁC TRỰC TIẾP VÙNG XEN PHỦ
-// =========================================================================
-const modalEl = document.getElementById('modal');
-const modalCanvas = document.getElementById('modal-canvas');
-const modalScene = new THREE.Scene();
-modalScene.background = new THREE.Color('#fbfdff');
-const modalCamera = new THREE.PerspectiveCamera(38, 1, 0.1, 40);
-modalCamera.position.set(3.2, 2.5, 4.4);
-modalCamera.lookAt(0, 0, 0);
-
-const modalRenderer = new THREE.WebGLRenderer({ canvas: modalCanvas, antialias: true });
-modalRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-modalScene.add(new THREE.HemisphereLight(0xffffff, 0x8794aa, 2));
-const modalLight = new THREE.DirectionalLight(0xffffff, 2);
-modalLight.position.set(4, 5, 5);
-modalScene.add(modalLight);
-
-const modalPivot = new THREE.Group();
-const modalRoot = new THREE.Group();
-modalPivot.add(createAxesGroup(), modalRoot);
-modalScene.add(modalPivot);
-
-let activeItem = null;
-let modalInteractiveZones = [];
-let mRx = 0.25, mRy = -0.35, mDrag = false, mMoved = false, mDownX = 0, mDownY = 0, mX0 = 0, mY0 = 0;
-
-let modalState = {
-  style: 'solid',
-  showPos: true,
-  showNeg: true,
-  showNodes: false,
-  addCloudOverlay: false,
-  enabledSubs: {},
-  ovDist: 1.45,
-  ovAnti: false,
-  showOvSigns: true,
-  selectedZoneId: null
-};
-
-// Cập nhật khung giải thích dấu của vùng xen phủ đang chọn
-function updateZoneExplanation() {
-  const box = document.getElementById('zone-explain-box');
-  if (!activeItem || !activeItem.zones || !activeItem.zones.length) {
-    box.style.display = 'none';
-    return;
-  }
-
-  box.style.display = 'block';
-  const titleEl = document.getElementById('zone-explain-title');
-  const signEl = document.getElementById('zone-explain-sign');
-  const bodyEl = document.getElementById('zone-explain-body');
-
-  if (modalState.ovDist > 2.15) {
-    titleEl.textContent = 'Hai AO đang ở xa nhau (Chưa xen phủ)';
-    signEl.textContent = '0';
-    signEl.className = 'sign-pill sign-zero';
-    bodyEl.innerHTML = '<p>Khoảng cách giữa hai hạt nhân lớn (R &gt; 2,15 Å) nên các thùy chưa chồng chập không gian. Hãy kéo thanh trượt <b>Khoảng cách hai hạt nhân (R)</b> sang trái để quan sát vùng xen phủ và dấu hàm sóng xuất hiện.</p>';
-    return;
-  }
-
-  const zone = activeItem.zones.find(z => z.id === modalState.selectedZoneId) || activeItem.zones[0];
-  const modeData = modalState.ovAnti ? zone.anti : zone.bond;
-
-  titleEl.textContent = zone.label;
-  signEl.textContent = modeData.sign;
-  signEl.className = 'sign-pill ' + (modeData.signType === 'pos' ? 'sign-pos' : modeData.signType === 'neg' ? 'sign-neg' : 'sign-zero');
-  bodyEl.innerHTML = modeData.reason;
-
-  // Cập nhật trạng thái active trên các nút vùng xen phủ
-  document.querySelectorAll('#ov-zone-buttons .zone-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.zoneId === zone.id);
-    const pill = btn.querySelector('.sign-pill');
-    const zObj = activeItem.zones.find(z => z.id === btn.dataset.zoneId);
-    if (pill && zObj) {
-      const md = modalState.ovAnti ? zObj.anti : zObj.bond;
-      pill.textContent = md.sign;
-      pill.className = 'sign-pill ' + (md.signType === 'pos' ? 'sign-pos' : md.signType === 'neg' ? 'sign-neg' : 'sign-zero');
-    }
-  });
-}
-
-function rebuildModal() {
-  if (!activeItem) return;
-  modalInteractiveZones = buildModel(modalRoot, activeItem, { ...modalState, isModal: true });
-  updateZoneExplanation();
-}
-
-function resizeModal() {
-  if (!modalEl.classList.contains('open')) return;
-  const r = modalCanvas.getBoundingClientRect();
-  if (!r.width || !r.height) return;
-  modalRenderer.setSize(r.width, r.height, false);
-  modalCamera.aspect = r.width / r.height;
-  modalCamera.updateProjectionMatrix();
-}
-
-function openModal(item, rot) {
-  activeItem = item;
-  document.getElementById('modal-title').textContent = item.name;
-  document.getElementById('modal-badge').textContent = item.badge;
-  document.getElementById('info-sym').textContent = item.name;
-  document.getElementById('info-qn').textContent = item.qn;
-  document.getElementById('info-elec').textContent = item.elec;
-  document.getElementById('info-node').textContent = item.nodeDesc;
-  document.getElementById('info-detail').innerHTML = `<p>${item.signDetail}</p>`;
-
-  modalState = {
-    style: globalStyle,
-    showPos: true,
-    showNeg: true,
-    showNodes: globalShowNodes,
-    addCloudOverlay: false,
-    enabledSubs: {},
-    ovDist: 1.45,
-    ovAnti: false,
-    showOvSigns: globalShowOvSigns,
-    selectedZoneId: item.zones && item.zones.length ? item.zones[0].id : null
-  };
-
-  document.getElementById('modal-style').value = modalState.style;
-  document.getElementById('m-pos').checked = true;
-  document.getElementById('m-neg').checked = true;
-  document.getElementById('m-node').checked = modalState.showNodes;
-  document.getElementById('m-cloud').checked = false;
-
-  const subBox = document.getElementById('sub-ao-box');
-  const subList = document.getElementById('sub-ao-list');
-  if (item.subs && item.subs.length) {
-    subBox.style.display = 'block';
-    subList.innerHTML = '';
-    item.subs.forEach(s => {
-      modalState.enabledSubs[s.id] = s.default;
-      const lbl = document.createElement('label');
-      lbl.className = 'chip-toggle';
-      lbl.innerHTML = `<input type="checkbox" ${s.default ? 'checked' : ''}> ${s.label}`;
-      lbl.querySelector('input').onchange = (e) => {
-        modalState.enabledSubs[s.id] = e.target.checked;
-        rebuildModal();
-      };
-      subList.appendChild(lbl);
-    });
-  } else {
-    subBox.style.display = 'none';
-  }
-
-  const ovBox = document.getElementById('overlap-box');
-  const zoneBtnsWrap = document.getElementById('ov-zone-buttons');
-  const hintExtra = document.getElementById('modal-hint-extra');
-
-  if (item.type.startsWith('ov_')) {
-    ovBox.style.display = 'block';
-    hintExtra.textContent = 'Bấm vào vùng xen phủ (+ / −) trên hình để giải thích';
-    document.querySelector('input[name="ov-phase"][value="bond"]').checked = true;
-    document.getElementById('m-ov-signs').checked = modalState.showOvSigns;
-    const slider = document.getElementById('ov-dist');
-    slider.value = '1.45';
-    document.getElementById('ov-dist-val').textContent = '1.45 Å (Xen phủ tối ưu)';
-
-    zoneBtnsWrap.innerHTML = '';
-    (item.zones || []).forEach((z, idx) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'zone-btn' + (idx === 0 ? ' active' : '');
-      btn.dataset.zoneId = z.id;
-      btn.innerHTML = `<span class="sign-pill sign-pos">${z.bond.sign}</span> ${z.label}`;
-      btn.onclick = () => {
-        modalState.selectedZoneId = z.id;
-        rebuildModal();
-      };
-      zoneBtnsWrap.appendChild(btn);
-    });
-  } else {
-    ovBox.style.display = 'none';
-    hintExtra.textContent = 'Tương tác trực tiếp ở bảng bên phải';
-  }
-
-  rebuildModal();
-  mRx = rot ? rot.rx : 0.25;
-  mRy = rot ? rot.ry : -0.35;
-  modalPivot.rotation.set(mRx, mRy, 0);
-  modalCamera.position.set(3.2, 2.5, 4.4);
-  modalCamera.lookAt(0, 0, 0);
-
-  modalEl.classList.add('open');
-  requestAnimationFrame(resizeModal);
-}
-
-function closeModal() {
-  modalEl.classList.remove('open');
-  activeItem = null;
-}
-
-// Raycaster phát hiện khi người dùng bấm trực tiếp vào vùng xen phủ (+ hoặc −) trên khung hình 3D
-const raycaster = new THREE.Raycaster();
-const pointerNDC = new THREE.Vector2();
-
-function handleModalPick(clientX, clientY) {
-  if (!modalInteractiveZones.length) return;
-  const rect = modalCanvas.getBoundingClientRect();
-  pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-  pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-
-  raycaster.setFromCamera(pointerNDC, modalCamera);
-  const hits = raycaster.intersectObjects(modalInteractiveZones, false);
-  if (hits.length > 0 && hits[0].object.userData.zoneId) {
-    modalState.selectedZoneId = hits[0].object.userData.zoneId;
-    rebuildModal();
-  }
-}
-
-document.getElementById('modal-style').onchange = e => { modalState.style = e.target.value; rebuildModal(); };
-document.getElementById('m-pos').onchange = e => { modalState.showPos = e.target.checked; rebuildModal(); };
-document.getElementById('m-neg').onchange = e => { modalState.showNeg = e.target.checked; rebuildModal(); };
-document.getElementById('m-node').onchange = e => { modalState.showNodes = e.target.checked; rebuildModal(); };
-document.getElementById('m-cloud').onchange = e => { modalState.addCloudOverlay = e.target.checked; rebuildModal(); };
-document.getElementById('m-ov-signs').onchange = e => { modalState.showOvSigns = e.target.checked; rebuildModal(); };
-
-document.querySelectorAll('input[name="ov-phase"]').forEach(radio => {
-  radio.onchange = e => {
-    modalState.ovAnti = e.target.value === 'anti';
-    rebuildModal();
-  };
-});
-
-document.getElementById('ov-dist').oninput = e => {
-  const val = parseFloat(e.target.value);
-  modalState.ovDist = val;
-  let note = 'Xen phủ tối ưu';
-  if (val > 2.15) note = 'Ở xa (Chưa xen phủ)';
-  else if (val > 1.8) note = 'Xen phủ yếu';
-  else if (val < 1.15) note = 'Rất gần (Lực đẩy hạt nhân lớn)';
-  document.getElementById('ov-dist-val').textContent = `${val.toFixed(2)} Å (${note})`;
-  rebuildModal();
-};
-
-modalCanvas.addEventListener('pointerdown', e => {
-  mDrag = true;
-  mMoved = false;
-  mDownX = mX0 = e.clientX;
-  mDownY = mY0 = e.clientY;
-  modalCanvas.setPointerCapture(e.pointerId);
-});
-modalCanvas.addEventListener('pointerup', e => {
-  if (mDrag && !mMoved) {
-    handleModalPick(e.clientX, e.clientY);
-  }
-  mDrag = false;
-});
-modalCanvas.addEventListener('pointercancel', () => mDrag = false);
-modalCanvas.addEventListener('pointermove', e => {
-  const rect = modalCanvas.getBoundingClientRect();
-  pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-  pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-
-  if (!mDrag) {
-    if (modalInteractiveZones.length) {
-      raycaster.setFromCamera(pointerNDC, modalCamera);
-      const hits = raycaster.intersectObjects(modalInteractiveZones, false);
-      modalCanvas.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
-    }
-    return;
-  }
-  if (Math.hypot(e.clientX - mDownX, e.clientY - mDownY) > 4) mMoved = true;
-  mRy += (e.clientX - mX0) * 0.008;
-  mRx += (e.clientY - mY0) * 0.008;
-  mRx = Math.max(-1.5, Math.min(1.5, mRx));
-  mX0 = e.clientX;
-  mY0 = e.clientY;
-  modalPivot.rotation.set(mRx, mRy, 0);
-});
-modalCanvas.addEventListener('wheel', e => {
-  modalCamera.position.multiplyScalar(e.deltaY > 0 ? 1.08 : 0.92);
-  modalCamera.position.clampLength(2.0, 9.5);
-  modalCamera.lookAt(0, 0, 0);
-  e.preventDefault();
-}, { passive: false });
-
-document.getElementById('modal-reset').onclick = () => {
-  mRx = 0.25;
-  mRy = -0.35;
-  modalPivot.rotation.set(mRx, mRy, 0);
-  modalCamera.position.set(3.2, 2.5, 4.4);
-  modalCamera.lookAt(0, 0, 0);
-};
-document.getElementById('modal-close').onclick = closeModal;
-modalEl.addEventListener('click', e => { if (e.target === modalEl) closeModal(); });
-window.addEventListener('keydown', e => { if (e.key === 'Escape' && modalEl.classList.contains('open')) closeModal(); });
-window.addEventListener('resize', resizeModal);
-
-// =========================================================================
-// KẾT XUẤT LƯỚI THẺ QUA 1 WEBGL RENDERER DÙNG CHUNG
-// =========================================================================
-function renderCard(v) {
-  const r = v.canvas.getBoundingClientRect();
-  if (!r.width || !r.height) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = Math.round(r.width * dpr);
-  const h = Math.round(r.height * dpr);
-
-  if (v.canvas.width !== w || v.canvas.height !== h) {
-    v.canvas.width = w;
-    v.canvas.height = h;
-  }
-
-  sharedRenderer.setSize(w, h, false);
-  v.camera.aspect = r.width / r.height;
-  v.camera.updateProjectionMatrix();
-  sharedRenderer.render(v.scene, v.camera);
-
-  v.ctx.clearRect(0, 0, w, h);
-  v.ctx.drawImage(sharedCanvas, 0, 0, w, h);
-}
-
-function createCard(item) {
-  const box = document.createElement('article');
-  box.className = 'card';
-  box.innerHTML = `
-    <div class="card-head">
-      <h3>${item.name}</h3>
-      <button class="expand-btn" title="Phóng to & Tương tác chi tiết">⤢ Chi tiết</button>
-    </div>
-    <canvas title="Kéo để xoay · Nhấp để mở cửa sổ giải thích chi tiết"></canvas>
-    <div class="caption">${item.shortDesc}</div>
-  `;
-  document.getElementById(item.grp).appendChild(box);
-
-  const canvas = box.querySelector('canvas');
-  const ctx = canvas.getContext('2d');
-
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#fbfdff');
-
-  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 40);
-  camera.position.set(3.2, 2.5, 4.4);
-  camera.lookAt(0, 0, 0);
-
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8794aa, 2));
-  const light = new THREE.DirectionalLight(0xffffff, 2);
-  light.position.set(4, 5, 5);
-  scene.add(light);
-
-  const pivot = new THREE.Group();
-  const root = new THREE.Group();
-  pivot.add(createAxesGroup(), root);
-  scene.add(pivot);
-
-  buildModel(root, item, {
-    style: globalStyle,
-    showNodes: globalShowNodes,
-    showOvSigns: globalShowOvSigns
-  });
-
-  let rx = 0.25, ry = -0.35, drag = false, moved = false, downX = 0, downY = 0, x0 = 0, y0 = 0;
-  pivot.rotation.set(rx, ry, 0);
-
-  const view = {
-    canvas,
-    ctx,
-    scene,
-    camera,
-    update() {
-      buildModel(root, item, {
-        style: globalStyle,
-        showNodes: globalShowNodes,
-        showOvSigns: globalShowOvSigns
+      document.querySelectorAll('[data-open-element]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          switchView('periodic', btn.dataset.openElement);
+        });
       });
-      renderCard(view);
-    },
-    reset() {
-      rx = 0.25;
-      ry = -0.35;
-      pivot.rotation.set(rx, ry, 0);
-      camera.position.set(3.2, 2.5, 4.4);
-      camera.lookAt(0, 0, 0);
-      renderCard(view);
-    }
-  };
 
-  box.querySelector('.expand-btn').onclick = () => openModal(item, { rx, ry });
+      selectedPill.addEventListener('click', () => {
+        switchView('periodic');
+      });
 
-  canvas.addEventListener('pointerdown', e => {
-    drag = true;
-    moved = false;
-    downX = x0 = e.clientX;
-    downY = y0 = e.clientY;
-    canvas.setPointerCapture(e.pointerId);
-  });
-  canvas.addEventListener('pointerup', () => {
-    if (drag && !moved) openModal(item, { rx, ry });
-    drag = false;
-  });
-  canvas.addEventListener('pointercancel', () => drag = false);
-  canvas.addEventListener('pointermove', e => {
-    if (!drag) return;
-    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 4) moved = true;
-    ry += (e.clientX - x0) * 0.009;
-    rx += (e.clientY - y0) * 0.009;
-    rx = Math.max(-1.5, Math.min(1.5, rx));
-    x0 = e.clientX;
-    y0 = e.clientY;
-    pivot.rotation.set(rx, ry, 0);
-    renderCard(view);
-  });
-  canvas.addEventListener('wheel', e => {
-    camera.position.multiplyScalar(e.deltaY > 0 ? 1.08 : 0.92);
-    camera.position.clampLength(2.4, 9);
-    camera.lookAt(0, 0, 0);
-    renderCard(view);
-    e.preventDefault();
-  }, { passive: false });
+      // Lắng nghe đồng bộ trạng thái & chiều cao tự động từ bangTuanHoan.html
+      window.addEventListener('message', (event) => {
+        const data = event.data;
+        if (!data || typeof data !== 'object') return;
 
-  new ResizeObserver(() => renderCard(view)).observe(canvas);
-  views.push(view);
-  renderCard(view);
-}
+        if (data.type === 'PTABLE_ELEMENT_SELECTED') {
+          selectedPill.textContent = `Nguyên tố: ${data.name} (${data.symbol} · Z = ${data.number})`;
+        } else if (data.type === 'PTABLE_RESIZE' && typeof data.height === 'number' && data.height > 300) {
+          periodicFrame.style.height = `${Math.ceil(data.height) + 16}px`;
+        }
+      });
 
-items.forEach(createCard);
-
-document.getElementById('style').onchange = e => {
-  globalStyle = e.target.value;
-  views.forEach(v => v.update());
-};
-document.getElementById('toggle-nodes').onchange = e => {
-  globalShowNodes = e.target.checked;
-  views.forEach(v => v.update());
-};
-document.getElementById('toggle-ov-signs').onchange = e => {
-  globalShowOvSigns = e.target.checked;
-  views.forEach(v => v.update());
-};
-document.getElementById('reset').onclick = () => views.forEach(v => v.reset());
-
-function loop() {
-  requestAnimationFrame(loop);
-  if (modalEl.classList.contains('open')) {
-    modalRenderer.render(modalScene, modalCamera);
-  }
-}
-loop();
-</script>
-</body>
+      // Mở thẳng tab Bảng tuần hoàn nếu truy cập bằng URL #bang-tuan-hoan
+      if (window.location.hash === '#bang-tuan-hoan') {
+        switchView('periodic');
+      }
+    </script>
+  </body>
 </html>
