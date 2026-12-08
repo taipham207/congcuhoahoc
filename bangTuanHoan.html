@@ -9,9 +9,65 @@
     <script defer src="./element_data.js?v=5"></script>
     <script defer src="./extra_data_bth.js?v=5"></script>
     <script defer src="./script_bth.js?v=5"></script>
+    <style>
+      .site-nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 18px;
+        margin-bottom: 24px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .nav-brand {
+        font-size: 0.85rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: #6cb8ff;
+        text-decoration: none;
+      }
+      .nav-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .nav-btn {
+        padding: 7px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.04);
+        color: inherit;
+        font-size: 0.88rem;
+        font-weight: 500;
+        text-decoration: none;
+        transition: all 0.2s ease;
+      }
+      .nav-btn:hover {
+        border-color: #6cb8ff;
+        background: rgba(108, 184, 255, 0.12);
+      }
+      .nav-btn.active {
+        background: #6cb8ff;
+        color: #070b14;
+        border-color: #6cb8ff;
+        font-weight: 600;
+      }
+    </style>
   </head>
   <body>
     <main class="app">
+      <nav class="site-nav" aria-label="Điều hướng chính">
+        <a href="./index.html" class="nav-brand">KHÁM PHÁ HÓA HỌC</a>
+        <div class="nav-links">
+          <a href="./index.html" class="nav-btn">Trang chủ</a>
+          <a href="./orbital.html" class="nav-btn">Mô hình Orbital 3D</a>
+          <a href="./bangTuanHoan.html" class="nav-btn active">Bảng tuần hoàn 3D</a>
+        </div>
+      </nav>
+
       <header class="page-header">
         <div>
           <p class="eyebrow">KHÁM PHÁ HÓA HỌC</p>
@@ -150,4 +206,3 @@
     </main>
   </body>
 </html>
-<!-- Exported v2 -->
