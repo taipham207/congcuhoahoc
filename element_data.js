@@ -132,3 +132,4 @@ window.elementBySymbol = Object.fromEntries(
 window.elementByNumber = Object.fromEntries(
   window.elementData.map((el) => [el.number, el])
 );
+/* Exported v2 */
