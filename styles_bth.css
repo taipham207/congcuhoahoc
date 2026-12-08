@@ -500,3 +500,13 @@ footer { padding: 13px 0 0; color: #77839d; font-size: 10px; text-align: center;
   font-weight: 500;
   line-height: 1.4;
 }
+/* Exported v2 */
+
+
+/* --- Chế độ nhúng liền mạch vào index.html --- */
+html.is-embedded body {
+  background: transparent;
+}
+html.is-embedded .app {
+  padding-top: 16px;
+}
