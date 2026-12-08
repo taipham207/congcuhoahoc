@@ -3,284 +3,153 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Cổng Khám Phá Hóa Học &amp; Bảng Tuần Hoàn 3D</title>
+    <meta name="description" content="Cổng khám phá Hóa học: Mô hình Orbital nguyên tử 3D và Bảng tuần hoàn tương tác." />
+    <title>Khám Phá Hóa Học · Trang chủ</title>
+    <link rel="stylesheet" href="./styles_bth.css?v=5" />
     <style>
-      :root {
-        --bg: #070b14;
-        --panel: #0e1526;
-        --border: rgba(255, 255, 255, 0.12);
-        --text: #eef4ff;
-        --muted: #93a4c3;
-        --accent: #6cb8ff;
-      }
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        min-height: 100vh;
-        background: var(--bg);
-        color: var(--text);
-        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-      }
-      .top-navbar {
-        position: sticky;
-        top: 0;
-        z-index: 100;
+      .site-nav {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: 12px 24px;
-        background: rgba(10, 15, 28, 0.92);
-        backdrop-filter: blur(12px);
-        border-bottom: 1px solid var(--border);
+        padding: 12px 18px;
+        margin-bottom: 24px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.1);
       }
-      .brand {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        font-weight: 700;
-        font-size: 1.05rem;
-        letter-spacing: 0.02em;
-      }
-      .brand-dot {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        background: var(--accent);
-        box-shadow: 0 0 12px var(--accent);
-      }
-      .nav-tabs {
-        display: inline-flex;
-        gap: 6px;
-        padding: 4px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid var(--border);
-      }
-      .nav-tab {
-        border: 0;
-        border-radius: 999px;
-        padding: 8px 18px;
-        font: inherit;
-        font-size: 0.9rem;
-        font-weight: 600;
-        color: var(--muted);
-        background: transparent;
-        cursor: pointer;
-        transition: background 0.2s ease, color 0.2s ease;
-      }
-      .nav-tab:hover {
-        color: var(--text);
-      }
-      .nav-tab.active {
-        background: var(--accent);
-        color: #07101f;
-      }
-      .selected-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 6px 14px;
-        border-radius: 999px;
+      .nav-brand {
         font-size: 0.85rem;
-        color: #bfe0ff;
-        background: rgba(108, 184, 255, 0.12);
-        border: 1px solid rgba(108, 184, 255, 0.32);
-        cursor: pointer;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: #6cb8ff;
+        text-decoration: none;
       }
-      .tab-view[hidden] {
-        display: none;
-      }
-      .home-container {
-        max-width: 1120px;
-        margin: 0 auto;
-        padding: 40px 24px 64px;
-      }
-      .hero-card {
-        padding: 32px;
-        border-radius: 20px;
-        background: linear-gradient(145deg, #10192e, #0b1120);
-        border: 1px solid var(--border);
-      }
-      .hero-card h1 {
-        margin: 0 0 12px;
-        font-size: clamp(1.6rem, 3vw, 2.2rem);
-      }
-      .hero-card p {
-        margin: 0 0 24px;
-        color: var(--muted);
-        line-height: 1.6;
-        max-width: 68ch;
-      }
-      .quick-actions {
+      .nav-links {
         display: flex;
         flex-wrap: wrap;
-        gap: 10px;
+        gap: 8px;
       }
-      .btn-primary,
-      .btn-chip {
-        border-radius: 12px;
-        padding: 10px 18px;
-        font: inherit;
-        font-weight: 600;
-        cursor: pointer;
-        transition: transform 0.15s ease, background 0.2s ease;
-      }
-      .btn-primary {
-        border: 0;
-        background: var(--accent);
-        color: #07101f;
-      }
-      .btn-chip {
-        border: 1px solid var(--border);
+      .nav-btn {
+        padding: 7px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
         background: rgba(255, 255, 255, 0.04);
-        color: var(--text);
+        color: inherit;
+        font-size: 0.88rem;
+        font-weight: 500;
+        text-decoration: none;
+        transition: all 0.2s ease;
       }
-      .btn-primary:hover,
-      .btn-chip:hover {
-        transform: translateY(-1px);
+      .nav-btn:hover {
+        border-color: #6cb8ff;
+        background: rgba(108, 184, 255, 0.12);
       }
-      .periodic-wrapper {
-        width: 100%;
+      .nav-btn.active {
+        background: #6cb8ff;
+        color: #070b14;
+        border-color: #6cb8ff;
+        font-weight: 600;
       }
-      #periodic-frame {
-        display: block;
-        width: 100%;
-        height: 1240px;
-        border: 0;
-        background: transparent;
+      .portal-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+        gap: 20px;
+        margin-top: 24px;
+      }
+      .portal-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 24px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        transition: transform 0.2s ease, border-color 0.2s ease;
+      }
+      .portal-card:hover {
+        transform: translateY(-3px);
+        border-color: #6cb8ff;
+      }
+      .portal-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 4px 10px;
+        margin-bottom: 12px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        background: rgba(108, 184, 255, 0.14);
+        color: #6cb8ff;
+      }
+      .portal-card h2 {
+        margin: 0 0 10px;
+        font-size: 1.35rem;
+      }
+      .portal-card p {
+        margin: 0 0 22px;
+        line-height: 1.6;
+        opacity: 0.82;
+      }
+      .portal-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 11px 18px;
+        border-radius: 12px;
+        background: #6cb8ff;
+        color: #070b14;
+        font-weight: 600;
+        text-decoration: none;
+        transition: opacity 0.2s ease;
+      }
+      .portal-action:hover {
+        opacity: 0.9;
       }
     </style>
   </head>
   <body>
-    <header class="top-navbar">
-      <div class="brand">
-        <span class="brand-dot" aria-hidden="true"></span>
-        <span>HÓA HỌC TƯƠNG TÁC</span>
-      </div>
-
-      <nav class="nav-tabs" aria-label="Chuyển đổi trang">
-        <button type="button" class="nav-tab active" data-view="home">Trang chủ</button>
-        <button type="button" class="nav-tab" data-view="periodic">Bảng tuần hoàn 3D</button>
+    <main class="app">
+      <nav class="site-nav" aria-label="Điều hướng chính">
+        <a href="./index.html" class="nav-brand">KHÁM PHÁ HÓA HỌC</a>
+        <div class="nav-links">
+          <a href="./index.html" class="nav-btn active">Trang chủ</a>
+          <a href="./orbital.html" class="nav-btn">Mô hình Orbital 3D</a>
+          <a href="./bangTuanHoan.html" class="nav-btn">Bảng tuần hoàn 3D</a>
+        </div>
       </nav>
 
-      <button
-        type="button"
-        id="selected-element-pill"
-        class="selected-pill"
-        title="Nhấn để mở nguyên tố này trong Bảng tuần hoàn"
-      >
-        Nguyên tố: Hydro (H · Z = 1)
-      </button>
-    </header>
-
-    <!-- PHẦN 1: NỘI DUNG TRANG CHỦ CỦA index.html -->
-    <main id="view-home" class="tab-view home-container">
-      <section class="hero-card">
-        <h1>Khám phá Hóa học &amp; Mô hình Nguyên tử 3D</h1>
-        <p>
-          Nền tảng học tập tích hợp trực tiếp với <strong>Bảng tuần hoàn 118 nguyên tố</strong>.
-          Chọn nhanh một nguyên tố tiêu biểu bên dưới hoặc chuyển sang tab Bảng tuần hoàn 3D để quan sát quỹ đạo electron, cấu hình ion và tính phân tử khối.
-        </p>
-        <div class="quick-actions">
-          <button type="button" class="btn-primary" data-open-element="H">Mở Bảng tuần hoàn 3D ↗</button>
-          <button type="button" class="btn-chip" data-open-element="Fe">Sắt (Fe · Z=26)</button>
-          <button type="button" class="btn-chip" data-open-element="Cu">Đồng (Cu · Z=29)</button>
-          <button type="button" class="btn-chip" data-open-element="Au">Vàng (Au · Z=79)</button>
-          <button type="button" class="btn-chip" data-open-element="U">Urani (U · Z=92)</button>
+      <header class="page-header">
+        <div>
+          <p class="eyebrow">CÔNG CỤ HÓA HỌC TRỰC QUAN</p>
+          <h1>Khám phá Cấu tạo Nguyên tử</h1>
+          <p class="subtitle">Chọn một không gian tương tác bên dưới để quan sát đám mây electron và bảng tuần hoàn 118 nguyên tố</p>
         </div>
+      </header>
+
+      <section class="portal-grid" aria-label="Danh sách công cụ">
+        <article class="portal-card">
+          <div>
+            <span class="portal-tag">MÔ PHỎNG ĐÁM MÂY ELECTRON</span>
+            <h2>Mô hình Orbital nguyên tử 3D</h2>
+            <p>Quan sát hình dạng không gian 3D của các phân lớp s, p, d, f, sự xen phủ orbital và phân bố mật độ xác suất electron trong nguyên tử.</p>
+          </div>
+          <a href="./orbital.html" class="portal-action">Mở Mô hình Orbital 3D →</a>
+        </article>
+
+        <article class="portal-card">
+          <div>
+            <span class="portal-tag">118 NGUYÊN TỐ & ION</span>
+            <h2>Bảng tuần hoàn nguyên tố 3D</h2>
+            <p>Tra cứu cấu hình electron, sơ đồ ô lượng tử, bản đồ nhiệt độ âm điện, tính phân tử khối và xoay mô hình quỹ đạo nguyên tử/ion 3D.</p>
+          </div>
+          <a href="./bangTuanHoan.html" class="portal-action">Mở Bảng tuần hoàn 3D →</a>
+        </article>
       </section>
+
+      <footer>Chọn một công cụ phía trên để bắt đầu khám phá.</footer>
     </main>
-
-    <!-- PHẦN 2: TRANG bangTuanHoan.html ĐƯỢC LIÊN KẾT LIỀN MẠCH -->
-    <section id="view-periodic" class="tab-view periodic-wrapper" hidden aria-label="Bảng tuần hoàn các nguyên tố">
-      <iframe
-        id="periodic-frame"
-        src="./bangTuanHoan.html?embed=1"
-        title="Bảng tuần hoàn các nguyên tố hóa học"
-      ></iframe>
-    </section>
-
-    <script>
-      const navButtons = document.querySelectorAll('.nav-tab');
-      const homeView = document.getElementById('view-home');
-      const periodicView = document.getElementById('view-periodic');
-      const periodicFrame = document.getElementById('periodic-frame');
-      const selectedPill = document.getElementById('selected-element-pill');
-
-      let pendingSymbol = null;
-      let frameReady = false;
-
-      function switchView(viewName, elementSymbol) {
-        const isPeriodic = viewName === 'periodic';
-        homeView.hidden = isPeriodic;
-        periodicView.hidden = !isPeriodic;
-
-        navButtons.forEach((btn) => {
-          btn.classList.toggle('active', btn.dataset.view === viewName);
-        });
-
-        if (isPeriodic) {
-          if (elementSymbol) {
-            sendElementToFrame(elementSymbol);
-          }
-          if (frameReady && periodicFrame.contentWindow) {
-            periodicFrame.contentWindow.postMessage({ type: 'REQUEST_RESIZE' }, '*');
-          }
-          history.replaceState(null, '', '#bang-tuan-hoan');
-        } else {
-          history.replaceState(null, '', '#trang-chu');
-        }
-      }
-
-      function sendElementToFrame(symbol) {
-        pendingSymbol = symbol;
-        if (frameReady && periodicFrame.contentWindow) {
-          periodicFrame.contentWindow.postMessage({ type: 'SELECT_ELEMENT', symbol }, '*');
-        }
-      }
-
-      periodicFrame.addEventListener('load', () => {
-        frameReady = true;
-        if (pendingSymbol) {
-          sendElementToFrame(pendingSymbol);
-        }
-        periodicFrame.contentWindow.postMessage({ type: 'REQUEST_RESIZE' }, '*');
-      });
-
-      navButtons.forEach((btn) => {
-        btn.addEventListener('click', () => switchView(btn.dataset.view));
-      });
-
-      document.querySelectorAll('[data-open-element]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          switchView('periodic', btn.dataset.openElement);
-        });
-      });
-
-      selectedPill.addEventListener('click', () => {
-        switchView('periodic');
-      });
-
-      // Lắng nghe đồng bộ trạng thái & chiều cao tự động từ bangTuanHoan.html
-      window.addEventListener('message', (event) => {
-        const data = event.data;
-        if (!data || typeof data !== 'object') return;
-
-        if (data.type === 'PTABLE_ELEMENT_SELECTED') {
-          selectedPill.textContent = `Nguyên tố: ${data.name} (${data.symbol} · Z = ${data.number})`;
-        } else if (data.type === 'PTABLE_RESIZE' && typeof data.height === 'number' && data.height > 300) {
-          periodicFrame.style.height = `${Math.ceil(data.height) + 16}px`;
-        }
-      });
-
-      // Mở thẳng tab Bảng tuần hoàn nếu truy cập bằng URL #bang-tuan-hoan
-      if (window.location.hash === '#bang-tuan-hoan') {
-        switchView('periodic');
-      }
-    </script>
   </body>
 </html>
