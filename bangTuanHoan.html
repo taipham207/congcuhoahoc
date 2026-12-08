@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Khám phá bảng tuần hoàn và mô hình nguyên tử tương tác." />
+    <title>Bảng tuần hoàn các nguyên tố</title>
+    <link rel="stylesheet" href="./styles.css?v=2" />
+    <script defer src="./element-data.js?v=2"></script>
+    <script defer src="./extra-data.js?v=2"></script>
+    <script defer src="./script.js?v=2"></script>
+  </head>
+  <body>
+    <main class="app">
+      <header class="page-header">
+        <div>
+          <p class="eyebrow">KHÁM PHÁ HÓA HỌC</p>
+          <h1>Bảng tuần hoàn</h1>
+          <p class="subtitle">118 nguyên tố · Chọn một ô để khám phá nguyên tử</p>
+        </div>
+        <label class="search-box">
+          <span class="visually-hidden">Tìm nguyên tố</span>
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="search" type="search" placeholder="Tìm tên, ký hiệu hoặc số..." autocomplete="off" />
+          <button id="clear-search" type="button" aria-label="Xóa nội dung tìm kiếm" hidden>×</button>
+        </label>
+      </header>
+
+      <section class="table-section" aria-label="Bảng tuần hoàn các nguyên tố">
+        <div class="table-toolbar" aria-label="Công cụ lọc và tính toán">
+          <div class="toolbar-group" role="group" aria-label="Lọc theo trạng thái ở 25°C">
+            <span class="toolbar-label">Trạng thái:</span>
+            <button type="button" class="filter-chip active" data-state-filter="all">Tất cả</button>
+            <button type="button" class="filter-chip" data-state-filter="Rắn">Rắn</button>
+            <button type="button" class="filter-chip" data-state-filter="Lỏng">Lỏng</button>
+            <button type="button" class="filter-chip" data-state-filter="Khí">Khí</button>
+            <button type="button" class="filter-chip" data-state-filter="Nhân tạo">Nhân tạo</button>
+          </div>
+
+          <div class="toolbar-group">
+            <button id="heatmap-toggle" type="button" class="tool-toggle" aria-pressed="false">
+              Bản đồ nhiệt độ âm điện
+            </button>
+            <div id="heatmap-scale" class="heatmap-scale" hidden aria-hidden="true">
+              <span>Thấp (0.7)</span>
+              <i class="heatmap-bar"></i>
+              <span>Cao (3.98)</span>
+            </div>
+          </div>
+
+          <div class="toolbar-group formula-group">
+            <label class="formula-box" for="formula-input">
+              <span class="toolbar-label">Công thức:</span>
+              <input id="formula-input" type="text" placeholder="VD: H2SO4, CuSO4.5H2O" autocomplete="off" spellcheck="false" />
+              <button id="clear-formula" type="button" aria-label="Xóa công thức" hidden>×</button>
+            </label>
+          </div>
+        </div>
+
+        <div id="formula-result" class="formula-result" hidden aria-live="polite"></div>
+
+        <div class="table-scroll">
+          <div id="periodic-table" class="periodic-table" aria-label="Chọn một nguyên tố"></div>
+        </div>
+        <div class="f-block-labels" aria-hidden="true"><span>Họ Lantan</span><span>Họ Actini</span></div>
+
+        <div class="legend" role="group" aria-label="Lọc theo nhóm nguyên tố">
+          <button type="button" class="legend-item" data-category="Kim loại kiềm"><i class="legend-dot alkali"></i>Kim loại kiềm</button>
+          <button type="button" class="legend-item" data-category="Kim loại kiềm thổ"><i class="legend-dot alkaline"></i>Kim loại kiềm thổ</button>
+          <button type="button" class="legend-item" data-category="Kim loại chuyển tiếp"><i class="legend-dot transition"></i>Kim loại chuyển tiếp</button>
+          <button type="button" class="legend-item" data-category="Kim loại yếu"><i class="legend-dot post-transition"></i>Kim loại hậu chuyển tiếp</button>
+          <button type="button" class="legend-item" data-category="Bán kim"><i class="legend-dot metalloid"></i>Á kim</button>
+          <button type="button" class="legend-item" data-category="Phi kim"><i class="legend-dot nonmetal"></i>Phi kim</button>
+          <button type="button" class="legend-item" data-category="Halogen"><i class="legend-dot halogen"></i>Halogen</button>
+          <button type="button" class="legend-item" data-category="Khí hiếm"><i class="legend-dot noble"></i>Khí hiếm</button>
+          <button type="button" class="legend-item" data-category="Lantanid"><i class="legend-dot lanthanoid"></i>Họ Lantan</button>
+          <button type="button" class="legend-item" data-category="Actinid"><i class="legend-dot actinide"></i>Họ Actini</button>
+        </div>
+      </section>
+
+      <aside id="element-details" class="details" aria-live="polite">
+        <section class="atom-panel" aria-label="Mô hình nguyên tử">
+          <p class="panel-heading">MÔ HÌNH NGUYÊN TỬ</p>
+          <div id="atom-model" class="atom-model" role="img" aria-label="Mô hình quỹ đạo electron 3D"></div>
+          <div id="ion-selector" class="ion-selector" role="group" aria-label="Chọn trạng thái nguyên tử hoặc ion"></div>
+          <button id="zoom-model" class="zoom-button" type="button">Phóng to mô hình ↗</button>
+          <p class="shell-caption">Cuộn trên mô hình để bung 3D · Rê chuột vào phân lớp để chiếu sáng quỹ đạo</p>
+        </section>
+
+        <section class="element-info">
+          <p class="details-kicker" id="detail-kicker">NGUYÊN TỐ ĐƯỢC CHỌN</p>
+          <div class="element-title">
+            <span class="details-symbol" id="detail-symbol" aria-hidden="true">H</span>
+            <div>
+              <h2 id="detail-name">Hydro</h2>
+              <p id="detail-category" class="category-label">Phi kim</p>
+            </div>
+          </div>
+
+          <dl class="detail-facts">
+            <div><dt>Số hiệu nguyên tử</dt><dd id="detail-number">1</dd></div>
+            <div><dt>Nguyên tử khối trung bình (u)</dt><dd id="detail-mass">1.008</dd></div>
+            <div><dt>Tên tiếng Anh</dt><dd id="detail-english">Hydrogen</dd></div>
+            <div><dt>Chu kỳ</dt><dd id="detail-period">1</dd></div>
+            <div><dt>Nhóm</dt><dd id="detail-group">1</dd></div>
+            <div><dt>Trạng thái (25°C)</dt><dd id="detail-state">Khí</dd></div>
+            <div><dt>Độ âm điện</dt><dd id="detail-electronegativity">2.2</dd></div>
+            <div><dt>Cấu hình thu gọn</dt><dd id="detail-condensed-shells">1s<sup>1</sup></dd></div>
+            <div class="fact-wide"><dt>Cấu hình đầy đủ (rê chuột để soi phân lớp)</dt><dd id="detail-shells">1s<sup>1</sup></dd></div>
+          </dl>
+
+          <div class="orbital-diagram-wrap">
+            <p class="orbital-diagram-title">Sơ đồ ô lượng tử (lớp ngoài cùng)</p>
+            <div id="orbital-boxes" class="orbital-boxes" aria-label="Sơ đồ ô lượng tử"></div>
+          </div>
+
+          <p class="info-note">Cấu hình electron cơ bản được trình bày theo các phân lớp s, p, d và f; ion dương ưu tiên nhường electron ở lớp ngoài cùng trước.</p>
+          <section class="element-fact" aria-live="polite" aria-labelledby="fact-heading">
+            <h3 id="fact-heading">Bạn có biết?</h3>
+            <p id="detail-fact"></p>
+          </section>
+        </section>
+      </aside>
+
+      <dialog id="model-dialog" class="model-dialog" aria-labelledby="zoom-title">
+        <div class="dialog-header">
+          <div><p class="details-kicker">MÔ HÌNH QUỸ ĐẠO 3D</p><h2 id="zoom-title">Nguyên tử</h2></div>
+          <button id="close-model" class="close-dialog" type="button" aria-label="Đóng mô hình">×</button>
+        </div>
+        <div id="zoom-atom-model" class="atom-model zoom-atom-model" role="img" aria-label="Mô hình quỹ đạo electron 3D phóng to"></div>
+        <div id="zoom-ion-selector" class="ion-selector" role="group" aria-label="Chọn trạng thái ion trong mô hình phóng to"></div>
+        <div class="zoom-controls">
+          <span>Chụm/tách hoặc cuộn để thu phóng · kéo mọi hướng để xoay 360°.</span>
+          <div class="zoom-actions">
+            <button id="toggle-anim" type="button">Tạm dừng</button>
+            <label class="speed-control" for="orbit-speed">
+              <span>Tốc độ</span>
+              <input id="orbit-speed" type="range" min="0.2" max="2.5" step="0.1" value="1" />
+            </label>
+            <button id="reset-zoom" type="button">Đặt lại</button>
+          </div>
+        </div>
+        <p class="nucleus-legend"><span class="proton-key">● Proton</span><span class="neutron-key">● Neutron</span></p>
+        <p id="zoom-configuration" class="zoom-configuration"></p>
+        <p class="shell-caption">Rê chuột vào từng phân lớp bên trên để làm nổi bật quỹ đạo tương ứng; mô hình không theo tỉ lệ thực.</p>
+      </dialog>
+
+      <p id="empty-state" class="empty-state" hidden>Không tìm thấy nguyên tố phù hợp.</p>
+      <footer>Chọn một nguyên tố hoặc nhập từ khóa, công thức hóa học để bắt đầu khám phá.</footer>
+    </main>
+  </body>
+</html>
