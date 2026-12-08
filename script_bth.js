@@ -102,6 +102,30 @@
     Pb: [0, 2, 4]
   };
 
+  const groupRomanMap = {
+    1: 'IA', 2: 'IIA', 3: 'IIIB', 4: 'IVB', 5: 'VB', 6: 'VIB', 7: 'VIIB',
+    8: 'VIIIB', 9: 'VIIIB', 10: 'VIIIB', 11: 'IB', 12: 'IIB',
+    13: 'IIIA', 14: 'IVA', 15: 'VA', 16: 'VIA', 17: 'VIIA', 18: 'VIIIA'
+  };
+  const groupHeaders = [
+    { label: 'IA', colStart: 1, colEnd: 2, row: 1 },
+    { label: 'IIA', colStart: 2, colEnd: 3, row: 2 },
+    { label: 'IIIB', colStart: 3, colEnd: 4, row: 4 },
+    { label: 'IVB', colStart: 4, colEnd: 5, row: 4 },
+    { label: 'VB', colStart: 5, colEnd: 6, row: 4 },
+    { label: 'VIB', colStart: 6, colEnd: 7, row: 4 },
+    { label: 'VIIB', colStart: 7, colEnd: 8, row: 4 },
+    { label: 'VIIIB', colStart: 8, colEnd: 11, row: 4 },
+    { label: 'IB', colStart: 11, colEnd: 12, row: 4 },
+    { label: 'IIB', colStart: 12, colEnd: 13, row: 4 },
+    { label: 'IIIA', colStart: 13, colEnd: 14, row: 2 },
+    { label: 'IVA', colStart: 14, colEnd: 15, row: 2 },
+    { label: 'VA', colStart: 15, colEnd: 16, row: 2 },
+    { label: 'VIA', colStart: 16, colEnd: 17, row: 2 },
+    { label: 'VIIA', colStart: 17, colEnd: 18, row: 2 },
+    { label: 'VIIIA', colStart: 18, colEnd: 19, row: 1 }
+  ];
+
   const positions = new Map();
   rows.forEach((row, period) => row.forEach((symbol, group) => {
     if (symbol) positions.set(symbol, { row: period + 1, column: group + 1, period: period + 1, group: group + 1 });
@@ -1092,7 +1116,7 @@
     document.querySelector('#detail-mass').textContent = element.massDisplay;
     document.querySelector('#detail-english').textContent = element.englishName;
     document.querySelector('#detail-period').textContent = element.period;
-    document.querySelector('#detail-group').textContent = element.group || '—';
+    document.querySelector('#detail-group').textContent = element.group ? `${groupRomanMap[element.group] || element.group} (${element.group})` : '—';
     document.querySelector('#detail-state').textContent = element.state;
     document.querySelector('#detail-electronegativity').innerHTML = element.electronegativityHtml;
 
@@ -1281,18 +1305,25 @@
   }
 
   /* --- 5. KHỞI TẠO LƯỚI BẢNG TUẦN HOÀN & SỰ KIỆN --- */
-  elements.forEach((element) => {
+  groupHeaders.forEach((g) => {
     const groupMarker = document.createElement('span');
     groupMarker.className = 'axis-label group-label';
-    groupMarker.style.gridColumn = element.column + 1;
-    groupMarker.textContent = element.column;
-    if (!table.querySelector(`.group-label[style="grid-column: ${element.column + 1};"]`)) table.append(groupMarker);
+    groupMarker.style.gridColumn = `${g.colStart + 1} / ${g.colEnd + 1}`;
+    groupMarker.style.gridRow = g.row;
+    groupMarker.textContent = g.label;
+    table.append(groupMarker);
+  });
 
+  for (let p = 1; p <= 7; p++) {
     const periodMarker = document.createElement('span');
     periodMarker.className = 'axis-label period-label';
-    periodMarker.style.gridRow = element.row + 1;
-    periodMarker.textContent = element.period;
-    if (!table.querySelector(`.period-label[style="grid-row: ${element.row + 1};"]`)) table.append(periodMarker);
+    periodMarker.style.gridColumn = 1;
+    periodMarker.style.gridRow = p + 1;
+    periodMarker.textContent = p;
+    table.append(periodMarker);
+  }
+
+  elements.forEach((element) => {
 
     const card = document.createElement('button');
     card.type = 'button';

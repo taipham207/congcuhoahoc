@@ -3,118 +3,134 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Mô hình 3D Toàn bộ AO & Sự xen phủ AO</title>
+  <meta name="description" content="Mô hình 3D Toàn bộ AO, Phân bố Electron & Sự xen phủ AO.">
+  <title>Mô hình Orbital 3D · Khám Phá Hóa Học</title>
+  <link rel="stylesheet" href="./styles_bth.css?v=7">
   <style>
-    *{box-sizing:border-box}
-    body{margin:0;background:#f2f5fb;color:#182235;font:15px system-ui,-apple-system,Segoe UI,Roboto,Arial}
-    header{padding:20px 22px;background:#fff;border-bottom:1px solid #dce3ee}
-    h1{margin:0 0 6px;font-size:25px}
-    header p{margin:0;color:#5b667a;line-height:1.5;max-width:1080px}
-    main{max-width:1420px;margin:auto;padding:18px}
+    .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px;background:var(--surface);padding:12px 16px;border:1px solid var(--border);border-radius:16px}
+    .tools button,.tools select,.modal-actions button,.modal-actions select{font:inherit;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,0.05);color:var(--text)}
+    .tools select option,.modal-actions select option{background:#0d1424;color:var(--text)}
+    .tools button,.modal-actions button{background:rgba(108,184,255,0.12);border-color:rgba(108,184,255,0.35);color:var(--accent);cursor:pointer;font-weight:600;transition:background .18s}
+    .tools button:hover,.modal-actions button:hover{background:rgba(108,184,255,0.22)}
+    .toggle-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--border);border-radius:999px;background:rgba(255,255,255,0.035);color:var(--text);cursor:pointer;font-size:0.88rem;user-select:none}
+    .toggle-pill input{accent-color:var(--accent);cursor:pointer}
+    .legend{margin-left:auto;display:flex;gap:14px;flex-wrap:wrap;font-size:0.84rem;color:var(--text-muted);border-top:none;padding-top:0}
+    .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
 
-    .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;background:#fff;padding:12px 14px;border:1px solid #dce3ee;border-radius:12px}
-    button,select{font:inherit;padding:8px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#1e293b}
-    button{background:#eaf1ff;border-color:#c7d9ff;cursor:pointer;font-weight:500}
-    button:hover{background:#dce8ff}
-    .toggle-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;cursor:pointer;font-size:14px;user-select:none}
-    .toggle-pill input{accent-color:#2563eb;cursor:pointer}
-    .legend{margin-left:auto;display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:#475569}
-    .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+    .theory-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:24px}
+    .theory-card{background:var(--surface);border:1px solid var(--border);border-radius:15px;padding:15px 17px;font-size:0.88rem;line-height:1.58;color:var(--text-muted)}
+    .theory-card h4{margin:0 0 7px;font-size:0.96rem;color:var(--text);display:flex;align-items:center;gap:7px}
+    .theory-card b{color:var(--text)}
 
-    .theory-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:22px}
-    .theory-card{background:#fff;border:1px solid #dce3ee;border-radius:12px;padding:13px 15px;font-size:13.5px;line-height:1.55;color:#334155}
-    .theory-card h4{margin:0 0 5px;font-size:14.5px;color:#0f172a;display:flex;align-items:center;gap:6px}
+    .group{margin:24px 0 32px}
+    .group-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+    .group h2{margin:0;font-size:1.22rem;color:var(--text)}
+    .group-sub{font-size:0.85rem;color:var(--text-muted)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 
-    .group{margin:22px 0 30px}
-    .group-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-    .group h2{margin:0;font-size:19px}
-    .group-sub{font-size:13px;color:#64748b}
-    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:14px}
-
-    .card{background:#fff;border:1px solid #dce3ee;border-radius:13px;overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .18s,border-color .18s,transform .18s}
-    .card:hover{border-color:#93b4f5;box-shadow:0 8px 22px rgba(24,34,53,.08);transform:translateY(-1px)}
-    .card-head{display:flex;align-items:center;justify-content:space-between;padding:10px 11px 4px 13px;gap:6px}
-    .card h3{margin:0;font-size:15px}
-    .badge{font-size:11px;padding:2px 7px;border-radius:6px;background:#eef4ff;color:#1d4ed8;font-weight:600}
-    .expand-btn{padding:4px 8px;font-size:12px;line-height:1.2;border-radius:7px;background:#f4f7fc;color:#334155;border:1px solid #dbe3ef}
-    .expand-btn:hover{background:#2563eb;color:#fff;border-color:#2563eb}
-    .card canvas{width:100%;height:215px;display:block;touch-action:none;cursor:grab;background:#fbfdff}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .18s,border-color .18s,transform .18s}
+    .card:hover{border-color:var(--accent);box-shadow:0 12px 28px rgba(0,0,0,.35);transform:translateY(-2px)}
+    .card-head{display:flex;align-items:center;justify-content:space-between;padding:11px 12px 6px 14px;gap:6px}
+    .card h3{margin:0;font-size:0.96rem;color:var(--text)}
+    .badge{font-size:0.74rem;padding:3px 8px;border-radius:999px;background:rgba(108,184,255,0.14);color:var(--accent);font-weight:600}
+    .expand-btn{padding:4px 9px;font-size:0.76rem;line-height:1.2;border-radius:8px;background:rgba(255,255,255,0.05);color:var(--text);border:1px solid var(--border);cursor:pointer;font-weight:500}
+    .expand-btn:hover{background:var(--accent);color:#070b14;border-color:var(--accent)}
+    .card canvas{width:100%;height:215px;display:block;touch-action:none;cursor:grab;background:#0a1120}
     .card canvas:active{cursor:grabbing}
-    .caption{padding:6px 13px 12px;color:#5b667a;font-size:12.5px;line-height:1.45;flex:1}
-    .caption b{color:#1e293b}
+    .caption{padding:8px 14px 13px;color:var(--text-muted);font-size:0.82rem;line-height:1.48;flex:1}
+    .caption b{color:var(--text)}
 
-    .foot{background:#fff;border:1px solid #dce3ee;border-radius:12px;padding:14px 16px;line-height:1.6;color:#475569;font-size:13px}
+    .foot{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 18px;line-height:1.6;color:var(--text-muted);font-size:0.86rem}
+    .foot b{color:var(--text)}
 
-    /* Cửa sổ phụ phóng to & tương tác chi tiết */
-    .modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.66);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:14px;z-index:1000}
+    /* Modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(3,6,14,.78);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:14px;z-index:1000}
     .modal-backdrop.open{display:flex}
-    .modal-box{background:#fff;border:1px solid #dce3ee;border-radius:16px;width:min(96vw,1100px);max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,.32);animation:pop .16s ease-out}
+    .modal-box{background:#0b1220;border:1px solid var(--border);border-radius:20px;width:min(96vw,1120px);max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.7);animation:pop .16s ease-out;color:var(--text)}
     @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
-    .modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;border-bottom:1px solid #e2e8f0;background:#f8fafc}
+    .modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border);background:rgba(255,255,255,0.025)}
     .modal-title-wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-    .modal-title{margin:0;font-size:18px}
+    .modal-title{margin:0;font-size:1.15rem;color:var(--text)}
     .modal-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-    .modal-actions button,.modal-actions select{padding:6px 10px;font-size:13px}
-    .close-btn{background:#fee2e2;border-color:#fecaca;color:#b91c1c;font-weight:600}
-    .close-btn:hover{background:#fecaca}
+    .modal-actions button,.modal-actions select{padding:6px 11px;font-size:0.84rem}
+    .close-btn{background:rgba(255,107,107,0.14)!important;border-color:rgba(255,107,107,0.38)!important;color:#ff8a8a!important;font-weight:600}
+    .close-btn:hover{background:rgba(255,107,107,0.26)!important}
 
     .modal-body{display:grid;grid-template-columns:1.3fr 1.05fr;overflow-y:auto}
-    .modal-stage{position:relative;background:#fbfdff;border-right:1px solid #e2e8f0;display:flex;flex-direction:column}
+    .modal-stage{position:relative;background:#0a1120;border-right:1px solid var(--border);display:flex;flex-direction:column}
     .modal-canvas{width:100%;height:100%;min-height:430px;display:block;touch-action:none;cursor:grab}
     .modal-canvas:active{cursor:grabbing}
-    .stage-hint{position:absolute;bottom:10px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:#475569;pointer-events:none;background:rgba(255,255,255,.9);padding:5px 10px;border-radius:8px;border:1px solid #cbd5e1}
+    .stage-hint{position:absolute;bottom:10px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:0.78rem;color:var(--text-muted);pointer-events:none;background:rgba(7,11,20,.82);padding:6px 11px;border-radius:9px;border:1px solid var(--border)}
 
-    .modal-side{padding:15px 18px;display:flex;flex-direction:column;gap:12px;background:#fff;overflow-y:auto}
-    .ctrl-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:11px 13px}
-    .ctrl-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#475569;margin:0 0 8px}
+    .modal-side{padding:16px 18px;display:flex;flex-direction:column;gap:12px;background:#0b1220;overflow-y:auto}
+    .ctrl-box{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+    .ctrl-title{font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin:0 0 8px}
     .check-row{display:flex;flex-wrap:wrap;gap:7px}
-    .chip-toggle{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;font-size:13px;cursor:pointer;user-select:none}
-    .chip-toggle input{accent-color:#2563eb;cursor:pointer}
-    .slider-row{display:flex;flex-direction:column;gap:5px;margin-top:6px;font-size:13px}
-    .slider-row input[type="range"]{width:100%;accent-color:#2563eb;cursor:pointer}
+    .chip-toggle{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,0.04);color:var(--text);font-size:0.83rem;cursor:pointer;user-select:none}
+    .chip-toggle input{accent-color:var(--accent);cursor:pointer}
+    .slider-row{display:flex;flex-direction:column;gap:5px;margin-top:8px;font-size:0.84rem;color:var(--text-muted)}
+    .slider-row b{color:var(--text)}
+    .slider-row input[type="range"]{width:100%;accent-color:var(--accent);cursor:pointer}
 
-    /* Nút chọn từng vùng xen phủ */
-    .zone-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;border:1.5px solid #cbd5e1;background:#fff;color:#1e293b;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
-    .zone-btn:hover{background:#f1f5f9}
-    .zone-btn.active{border-color:#f59e0b;background:#fffbeb;box-shadow:0 0 0 2px rgba(245,158,11,.2)}
-    .sign-pill{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;border-radius:5px;font-weight:700;font-size:12px;color:#fff}
+    .zone-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,0.05);color:var(--text);font-size:0.83rem;font-weight:600;cursor:pointer;transition:all .15s}
+    .zone-btn:hover{background:rgba(108,184,255,0.12);border-color:var(--accent)}
+    .zone-btn.active{border-color:#f59e0b;background:rgba(245,158,11,0.16);box-shadow:0 0 0 2px rgba(245,158,11,.22)}
+    .sign-pill{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border-radius:5px;font-weight:700;font-size:0.76rem;color:#fff}
     .sign-pos{background:#2563eb}
     .sign-neg{background:#e11d48}
     .sign-zero{background:#475569}
 
-    /* Hộp giải thích dấu vùng xen phủ khi bấm vào */
-    .zone-explain{background:#fffbeb;border:1px solid #fcd34d;border-left:4px solid #f59e0b;border-radius:10px;padding:11px 13px;font-size:13.5px;line-height:1.55;color:#1e293b}
-    .zone-explain-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-weight:700;color:#92400e}
+    .zone-explain{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.35);border-left:4px solid #f59e0b;border-radius:11px;padding:12px 14px;font-size:0.86rem;line-height:1.56;color:var(--text)}
+    .zone-explain-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-weight:700;color:#fcd34d}
     .zone-explain p{margin:0 0 6px}
     .zone-explain p:last-child{margin:0}
 
-    .info-table{width:100%;border-collapse:collapse;font-size:13px}
-    .info-table td{padding:6px 4px;border-bottom:1px solid #f1f5f9;vertical-align:top}
-    .info-table td:first-child{font-weight:600;color:#475569;width:35%}
-    .info-block{font-size:13.5px;line-height:1.55;color:#334155;background:#f8fafc;padding:10px 12px;border-radius:10px;border-left:3px solid #3b82f6}
+    .info-table{width:100%;border-collapse:collapse;font-size:0.84rem}
+    .info-table td{padding:7px 4px;border-bottom:1px solid rgba(255,255,255,0.08);vertical-align:top;color:var(--text)}
+    .info-table td:first-child{font-weight:600;color:var(--text-muted);width:35%}
+    .info-block{font-size:0.85rem;line-height:1.58;color:var(--text-muted);background:rgba(108,184,255,0.07);padding:11px 13px;border-radius:11px;border-left:3px solid var(--accent)}
+    .info-block b{color:var(--text)}
     .info-block p{margin:0 0 7px}
     .info-block p:last-child{margin:0}
 
+    .compare-table{width:100%;border-collapse:collapse;font-size:0.8rem;margin-top:6px}
+    .compare-table th{text-align:left;padding:5px 4px;border-bottom:1px solid rgba(255,255,255,0.14);color:var(--text-muted)}
+    .compare-table td{padding:5px 4px;border-bottom:1px solid rgba(255,255,255,0.07);color:var(--text-muted)}
+    .compare-table td:first-child{font-weight:600;color:var(--text)}
+
     @media(max-width:850px){
       .modal-body{grid-template-columns:1fr}
-      .modal-stage{border-right:none;border-bottom:1px solid #e2e8f0}
+      .modal-stage{border-right:none;border-bottom:1px solid var(--border)}
       .modal-canvas{min-height:320px}
     }
     @media(max-width:520px){
       .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
       .card canvas{height:165px}
-      .card-head{padding:8px 8px 2px}
-      .card h3{font-size:13px}
-      .caption{padding:4px 8px 9px;font-size:11.5px}
+      .card-head{padding:8px 8px 4px}
+      .card h3{font-size:0.82rem}
+      .caption{padding:5px 8px 9px;font-size:0.75rem}
       .legend{margin-left:0}
     }
   </style>
 </head>
 <body>
-<header>
-  <h1>Mô hình 3D Toàn bộ AO, Phân bố Electron & Sự xen phủ AO</h1>
-  <p>Khám phá hình dạng không gian, dấu hàm sóng (+/−), mặt nút, đám mây xác suất electron và <b>dấu của từng vùng xen phủ AO (σ, π)</b>. Nhấp vào mô hình bất kỳ hoặc bấm trực tiếp vào từng vùng xen phủ để xem giải thích chi tiết.</p>
-</header>
+<div class="app">
+  <nav class="site-nav" aria-label="Điều hướng chính">
+    <a href="./index.html" class="nav-brand">KHÁM PHÁ HÓA HỌC</a>
+    <div class="nav-links">
+      <a href="./index.html" class="nav-btn">Trang chủ</a>
+      <a href="./orbital.html" class="nav-btn active">Mô hình Orbital 3D</a>
+      <a href="./bangTuanHoan.html" class="nav-btn">Bảng tuần hoàn 3D</a>
+    </div>
+  </nav>
+
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">MÔ PHỎNG ĐÁM MÂY ELECTRON (AO)</p>
+      <h1>Mô hình Orbital nguyên tử 3D</h1>
+      <p class="subtitle">Khám phá hình dạng không gian, dấu hàm sóng (+/−), mặt nút, đám mây xác suất electron và <b>dấu của từng vùng xen phủ AO (σ, π)</b>. Nhấp vào mô hình bất kỳ hoặc bấm trực tiếp vào từng vùng xen phủ để xem giải thích chi tiết.</p>
+    </div>
+  </header>
 
 <main>
   <div class="tools">
@@ -133,7 +149,7 @@
     <div class="legend">
       <span><i class="dot" style="background:#4387f5"></i>Pha dương (+)</span>
       <span><i class="dot" style="background:#ef607a"></i>Pha âm (−)</span>
-      <span>Trục: <b style="color:#d93838">x</b> · <b style="color:#1f8f5b">y</b> · <b style="color:#2f72e0">z</b></span>
+      <span>Trục: <b style="color:#ff7b72">x</b> · <b style="color:#56d364">y</b> · <b style="color:#6cb8ff">z</b></span>
     </div>
   </div>
 
@@ -204,52 +220,52 @@
 
     <!-- Lý thuyết chi tiết về liên kết Sigma (σ) và liên kết Pi (π) -->
     <div class="theory-grid" style="margin-top:12px;margin-bottom:16px">
-      <div class="theory-card" style="border-top:3px solid #2563eb">
-        <h4><span class="badge" style="background:#dbeafe;color:#1d4ed8">Liên kết σ</span> Xen phủ trục (Head-on Overlap)</h4>
+      <div class="theory-card" style="border-top:3px solid #6cb8ff">
+        <h4><span class="badge" style="background:rgba(108,184,255,0.16);color:#6cb8ff">Liên kết σ</span> Xen phủ trục (Head-on Overlap)</h4>
         <p style="margin:0 0 6px"><b>Cơ chế hình thành:</b> Các AO (<i>s–s, s–p, p–p</i> hoặc AO lai hóa) tiến lại gần nhau và xen phủ <b>dọc theo trục nối tâm hai hạt nhân</b>.</p>
         <p style="margin:0 0 6px"><b>Đặc điểm không gian:</b> Vùng mật độ electron tập trung đậm đặc ngay giữa hai hạt nhân và có <b>tính đối xứng trụ</b> quanh trục liên kết (xoay quanh trục không làm thay đổi vùng xen phủ).</p>
         <p style="margin:0"><b>Tính chất:</b> Mức độ xen phủ lớn nên liên kết <b>rất bền</b>; các nguyên tử có thể <b>quay tự do</b> quanh trục liên kết σ. Mọi liên kết đơn đều là liên kết σ.</p>
       </div>
 
-      <div class="theory-card" style="border-top:3px solid #e11d48">
-        <h4><span class="badge" style="background:#ffe4e6;color:#be123c">Liên kết π</span> Xen phủ bên (Side-by-side Overlap)</h4>
+      <div class="theory-card" style="border-top:3px solid #ff7b72">
+        <h4><span class="badge" style="background:rgba(255,123,114,0.16);color:#ff7b72">Liên kết π</span> Xen phủ bên (Side-by-side Overlap)</h4>
         <p style="margin:0 0 6px"><b>Cơ chế hình thành:</b> Hai AO (<i>p–p</i> hoặc <i>p–d</i>) có trục song song với nhau và vuông góc với đường nối tâm tiến lại gần nhau, xen phủ ở <b>hai phía của trục liên kết</b>.</p>
         <p style="margin:0 0 6px"><b>Đặc điểm không gian:</b> Mật độ electron chia thành 2 miền trái dấu (<b>+</b> và <b>−</b>) nằm đối xứng qua một <b>mặt phẳng nút</b> chứa trục nối hai hạt nhân.</p>
         <p style="margin:0"><b>Tính chất:</b> Vùng xen phủ nhỏ và nằm xa trục nhân nên <b>kém bền hơn liên kết σ</b>; khóa chặt sự quay tự do quanh trục (gây <b>đồng phân hình học <i>cis–trans</i></b>).</p>
       </div>
 
-      <div class="theory-card" style="border-top:3px solid #0f766e">
-        <h4><span class="badge" style="background:#ccfbf1;color:#0f766e">So sánh nhanh</span> Phân biệt σ và π</h4>
-        <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px">
-          <tr style="border-bottom:1px solid #e2e8f0;color:#475569">
-            <th style="text-align:left;padding:4px 2px">Tiêu chí</th>
-            <th style="text-align:left;padding:4px 4px;color:#1d4ed8">Liên kết σ</th>
-            <th style="text-align:left;padding:4px 2px;color:#be123c">Liên kết π</th>
-          </tr>
-          <tr style="border-bottom:1px solid #f1f5f9">
-            <td style="padding:4px 2px;font-weight:600">Kiểu xen phủ</td>
-            <td style="padding:4px 4px">Xen phủ trục</td>
-            <td style="padding:4px 2px">Xen phủ bên</td>
-          </tr>
-          <tr style="border-bottom:1px solid #f1f5f9">
-            <td style="padding:4px 2px;font-weight:600">Mặt nút qua trục</td>
-            <td style="padding:4px 4px">Không có (0)</td>
-            <td style="padding:4px 2px">Có 1 mặt phẳng nút</td>
-          </tr>
-          <tr style="border-bottom:1px solid #f1f5f9">
-            <td style="padding:4px 2px;font-weight:600">Độ bền &amp; Năng lượng</td>
-            <td style="padding:4px 4px">Bền hơn, E thấp hơn</td>
-            <td style="padding:4px 2px">Kém bền hơn, dễ đứt</td>
-          </tr>
-          <tr style="border-bottom:1px solid #f1f5f9">
-            <td style="padding:4px 2px;font-weight:600">Quay quanh trục</td>
-            <td style="padding:4px 4px">Quay tự do</td>
-            <td style="padding:4px 2px">Bị cản trở (cứng nhắc)</td>
+      <div class="theory-card" style="border-top:3px solid #39d3b8">
+        <h4><span class="badge" style="background:rgba(57,211,184,0.16);color:#39d3b8">So sánh nhanh</span> Phân biệt σ và π</h4>
+        <table class="compare-table">
+          <tr>
+            <th>Tiêu chí</th>
+            <th style="color:#6cb8ff">Liên kết σ</th>
+            <th style="color:#ff7b72">Liên kết π</th>
           </tr>
           <tr>
-            <td style="padding:4px 2px;font-weight:600">Trong liên kết bội</td>
-            <td style="padding:4px 4px">Đơn (1σ), Đôi (1σ), Ba (1σ)</td>
-            <td style="padding:4px 2px">Đôi (+1π), Ba (+2π)</td>
+            <td>Kiểu xen phủ</td>
+            <td>Xen phủ trục</td>
+            <td>Xen phủ bên</td>
+          </tr>
+          <tr>
+            <td>Mặt nút qua trục</td>
+            <td>Không có (0)</td>
+            <td>Có 1 mặt phẳng nút</td>
+          </tr>
+          <tr>
+            <td>Độ bền &amp; Năng lượng</td>
+            <td>Bền hơn, E thấp hơn</td>
+            <td>Kém bền hơn, dễ đứt</td>
+          </tr>
+          <tr>
+            <td>Quay quanh trục</td>
+            <td>Quay tự do</td>
+            <td>Bị cản trở (cứng nhắc)</td>
+          </tr>
+          <tr>
+            <td>Trong liên kết bội</td>
+            <td>Đơn (1σ), Đôi (1σ), Ba (1σ)</td>
+            <td>Đôi (+1π), Ba (+2π)</td>
           </tr>
         </table>
       </div>
@@ -262,6 +278,8 @@
     <b>Ghi chú trực quan:</b> Đường bao mặt khối biểu diễn bề mặt đẳng trị chứa khoảng <b>90% xác suất tìm thấy electron</b>. Ở phần 6, các vùng giao thoa được đánh dấu <b>+</b> hoặc <b>−</b> rõ ràng; hãy mở chi tiết và bấm trực tiếp vào từng vùng trên mô hình 3D để xem cơ chế hình thành dấu hàm sóng.
   </div>
 </main>
+<footer>Khám Phá Hóa Học · Mô hình Orbital 3D &amp; Bảng tuần hoàn tương tác.</footer>
+</div>
 
 <!-- Cửa sổ phụ phóng to & tương tác chuyên sâu -->
 <div class="modal-backdrop" id="modal">
@@ -302,13 +320,13 @@
           </div>
 
           <!-- Bật/tắt AO thành phần (mô hình tổng quát) -->
-          <div id="sub-ao-box" style="display:none;margin-top:10px;padding-top:9px;border-top:1px dashed #cbd5e1">
+          <div id="sub-ao-box" style="display:none;margin-top:10px;padding-top:9px;border-top:1px dashed rgba(255,255,255,0.16)">
             <div class="ctrl-title" style="margin-bottom:6px">Bật / Tắt từng AO thành phần</div>
             <div class="check-row" id="sub-ao-list"></div>
           </div>
 
           <!-- Tương tác riêng cho phần xen phủ AO -->
-          <div id="overlap-box" style="display:none;margin-top:10px;padding-top:9px;border-top:1px dashed #cbd5e1">
+          <div id="overlap-box" style="display:none;margin-top:10px;padding-top:9px;border-top:1px dashed rgba(255,255,255,0.16)">
             <div class="ctrl-title" style="margin-bottom:6px">Mô phỏng & Chọn vùng xen phủ</div>
             <div class="check-row" style="margin-bottom:8px">
               <label class="chip-toggle"><input type="radio" name="ov-phase" value="bond" checked> Cùng dấu (Liên kết)</label>
@@ -317,7 +335,7 @@
             </div>
 
             <div style="margin-bottom:8px">
-              <div style="font-size:12.5px;color:#475569;margin-bottom:5px"><b>Bấm vào vùng xen phủ</b> (trên hình 3D hoặc nút dưới) để giải thích dấu:</div>
+              <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:5px"><b>Bấm vào vùng xen phủ</b> (trên hình 3D hoặc nút dưới) để giải thích dấu:</div>
               <div class="check-row" id="ov-zone-buttons"></div>
             </div>
 
@@ -678,7 +696,7 @@ const RED = 0xef607a;
 const OV_BLUE = 0x1d4ed8;
 const OV_RED = 0xbe123c;
 const OV_ZERO = 0x475569;
-const NODE_COLOR = 0x64748b;
+const NODE_COLOR = 0x94a3b8;
 const views = [];
 
 let globalStyle = 'solid';
@@ -702,7 +720,7 @@ function makeAxisLabel(text, color) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineWidth = 11;
-  ctx.strokeStyle = 'rgba(255,255,255,0.94)';
+  ctx.strokeStyle = 'rgba(7,11,20,0.92)';
   ctx.strokeText(text, 64, 64);
   ctx.fillStyle = color;
   ctx.fillText(text, 64, 64);
@@ -760,11 +778,11 @@ function createAxesGroup() {
   arrow([0, -1.55, 0], [0, 1.55, 0], 0x29a36a);
   arrow([0, 0, -1.55], [0, 0, 1.55], 0x4387f5);
 
-  const lx = makeAxisLabel('x', '#d93838');
+  const lx = makeAxisLabel('x', '#ff7b72');
   lx.position.set(1.76, 0, 0);
-  const ly = makeAxisLabel('y', '#1f8f5b');
+  const ly = makeAxisLabel('y', '#56d364');
   ly.position.set(0, 1.76, 0);
-  const lz = makeAxisLabel('z', '#2f72e0');
+  const lz = makeAxisLabel('z', '#6cb8ff');
   lz.position.set(0, 0, 1.76);
 
   axes.add(lx, ly, lz);
@@ -974,7 +992,7 @@ function buildModel(root, item, opts = {}) {
     plane.rotation.set(...rot);
     const edges = new THREE.LineSegments(
       new THREE.EdgesGeometry(new THREE.PlaneGeometry(size, size)),
-      new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.55 })
+      new THREE.LineBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.5 })
     );
     plane.add(edges);
     root.add(plane);
@@ -1017,7 +1035,7 @@ function buildModel(root, item, opts = {}) {
   const addNucleus = (x) => {
     const nuc = new THREE.Mesh(
       new THREE.SphereGeometry(0.085, 16, 12),
-      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 })
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 })
     );
     nuc.position.set(x, 0, 0);
     nuc.renderOrder = 8;
@@ -1264,7 +1282,7 @@ function buildModel(root, item, opts = {}) {
 const modalEl = document.getElementById('modal');
 const modalCanvas = document.getElementById('modal-canvas');
 const modalScene = new THREE.Scene();
-modalScene.background = new THREE.Color('#fbfdff');
+modalScene.background = new THREE.Color('#0a1120');
 const modalCamera = new THREE.PerspectiveCamera(38, 1, 0.1, 40);
 modalCamera.position.set(3.2, 2.5, 4.4);
 modalCamera.lookAt(0, 0, 0);
@@ -1589,7 +1607,7 @@ function createCard(item) {
   const ctx = canvas.getContext('2d');
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#fbfdff');
+  scene.background = new THREE.Color('#0a1120');
 
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 40);
   camera.position.set(3.2, 2.5, 4.4);
