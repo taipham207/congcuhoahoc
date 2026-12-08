@@ -236,7 +236,8 @@
     const extraMass = window.atomicMassData?.[symbol] || {};
     const extraEneg = window.electronegativityData?.[symbol] || {};
     const extraIso = window.isotopeData?.[symbol] || {};
-
+    const neutrons = resolvePrimaryNeutrons(symbol, atomicNumber, mass);
+    
     const position = positions.get(symbol);
     const category = normalizeCategoryName(coreItem.category, coreItem.categoryKey, symbol);
     const configuration = getConfiguration(atomicNumber);
@@ -899,6 +900,21 @@
     fallbackSize: 440
   });
 
+  function syncModelPlayback({ paused, speed } = {}) {
+  if (typeof paused === 'boolean') {
+    smallAtomController.setPaused(paused);
+    zoomAtomController.setPaused(paused);
+    if (toggleAnimBtn) {
+      toggleAnimBtn.textContent = paused ? 'Tiếp tục' : 'Tạm dừng';
+      toggleAnimBtn.setAttribute('aria-pressed', String(paused));
+    }
+  }
+  if (typeof speed === 'number' && !Number.isNaN(speed)) {
+    smallAtomController.setSpeed(speed);
+    zoomAtomController.setSpeed(speed);
+    if (orbitSpeedInput) orbitSpeedInput.value = String(speed);
+  }
+}
   let lastFrameTime = performance.now();
   function animateModels(now) {
     const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
