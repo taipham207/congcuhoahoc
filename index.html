@@ -167,7 +167,28 @@
         </article>
       </section>
 
+      <div id="sync-status-bar" hidden style="margin-top:20px;padding:12px 18px;border-radius:14px;background:rgba(108,184,255,0.08);border:1px solid rgba(108,184,255,0.25);display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+        <span id="sync-status-text" style="font-size:0.9rem;"></span>
+        <a id="sync-status-link" href="./bangTuanHoan.html" class="nav-btn active">Mở tiếp trong Bảng tuần hoàn →</a>
+      </div>
+
       <footer>Chọn một công cụ phía trên để bắt đầu khám phá.</footer>
+      <script>
+        (function () {
+          try {
+            const sym = localStorage.getItem("ptable:selectedSymbol");
+            if (sym) {
+              const bar = document.getElementById("sync-status-bar");
+              const txt = document.getElementById("sync-status-text");
+              const lnk = document.getElementById("sync-status-link");
+              txt.innerHTML = "Nguyên tố đang chọn gần nhất trên Bảng tuần hoàn: <strong style='color:#6cb8ff;'>" + sym + "</strong>";
+              lnk.href = "./bangTuanHoan.html#" + encodeURIComponent(sym);
+              bar.hidden = false;
+              bar.style.display = "flex";
+            }
+          } catch (_) {}
+        })();
+      </script>
     </main>
   </body>
 </html>
