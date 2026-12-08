@@ -10,7 +10,7 @@
     'Fransi', 'Radi', 'Actini', 'Tori', 'Protactini', 'Urani', 'Neptuni', 'Plutoni', 'Americi', 'Curi', 'Berkeli', 'Californi', 'Ensteni', 'Fermi', 'Mendelevi', 'Nobeli', 'Lawrenci',
     'Rutherfordi', 'Dubni', 'Seaborghi', 'Bori', 'Hasi', 'Meitneri', 'Darmstadti', 'Rơnghen', 'Copernici', 'Nihoni', 'Flerovi', 'Moscovi', 'Livermori', 'Tennessine', 'Oganesson'
   ];
-  const englishNames = 'Hydrogen Helium Lithium Beryllium Boron Carbon Nitrogen Oxygen Fluorine Neon Sodium Magnesium Aluminium Silicon Phosphorus Sulfur Chlorine Argon Potassium Calcium Scandium Titanium Vanadium Chromium Manganese Iron Cobalt Nickel Copper Zinc Gallium Germanium Arsenic Selenium Bromine Krypton Rubidium Strontium Yttrium Zirconium Niobium Molybdenum Technetium Ruthenium Rhodium Palladium Silver Cadmium Indium Tin Antimony Tellurium Iodine Xenon Caesium Barium Lanthanum Cerium Praseodymium Neodymium Promethium Samarium Europium Gadolinium Terbium Dysprosium Holmium Erbium Thulium Ytterbium Lutetium Hafnium Tantalum Tungsten Rhenium Osmium Iridium Platinum Gold Mercury Thallium Lead Bismuth Polonium Astatine Radon Francium Radium Actinium Thorium Protactinium Uranium Neptunium Plutonium Americium Curium Berkelium Californium Einsteinium Fermium Mendelevium Nobelium Lawrencium Rutherfordium Dubnium Seaborgium Bohrium Hassium Meitnerium Darmstadtium Roentgenium Copernicium Nihonium Flerovium Moscovium Livermorium Tennessine Oganesson'.split(' ');
+  const englishNames = 'Hydrogen Helium Lithium Beryllium Boron Carbon Nitrogen Oxygen Fluorine Neon Sodium Magnesium Aluminium Silicon Phosphorus Sulfur Chlorine Argon Potassium Calcium Scandium Titanium Vanadium Chromium Manganese Iron Cobalt Nickel Copper Zinc Gallium Germanium Arsenic Selenium Bromine Krypton Rubidium Strontium Yttrium Zirconium Niobium Molybdenum Technetium Ruthenium Rhodium Palladium Silver Cadmium Indium Tin Antimony Tellurium Iodine Xenon Caesium Barium Lanthanum Cerium Praseodymium Neodymium Promethium Samarium Europium Gadolinium Terbium Dysprosium Holmium Erbium Thulium Ytterbium Lutetium Hafnium Tantalum Tungsten Rhenium Osmium Iridium Platinum Gold Mercury Thallium Lead Bismuth Polonium Astatine Radon Francium Radium Actinium Thorium Protactinium Uranium Neptunium Plutonium Americium Curium Berkelium Californium Einsteinium Fermium Mendelevium Nobelium Lawrencium Rutherfordium Dubnium Seaborgium Bohrium Hassium Meitneri Darmstadtium Roentgenium Copernicium Nihonium Flerovium Moscovium Livermorium Tennessine Oganesson'.split(' ');
 
   const rows = [
     ['H', null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 'He'],
@@ -235,9 +235,8 @@
     const extraAtomic = window.atomicData?.[symbol] || {};
     const extraMass = window.atomicMassData?.[symbol] || {};
     const extraEneg = window.electronegativityData?.[symbol] || {};
-    const extraIso = window.isotopeData?.[symbol] || {};
-    const neutrons = resolvePrimaryNeutrons(symbol, atomicNumber, mass);
-    
+    const extraIsoList = Array.isArray(window.isotopeData?.[symbol]) ? window.isotopeData[symbol] : [];
+
     const position = positions.get(symbol);
     const category = normalizeCategoryName(coreItem.category, coreItem.categoryKey, symbol);
     const configuration = getConfiguration(atomicNumber);
@@ -264,9 +263,26 @@
 
     const state = (coreItem.state || '—').trim() || '—';
     const condensedRaw = (coreItem.electronConfig || '').trim();
-    const neutrons = typeof extraIso.n === 'number'
-      ? extraIso.n
-      : Math.max(0, Math.round((mass || atomicNumber) - atomicNumber));
+    const approxNeutrons = mass !== null ? Math.max(0, Math.round(mass - atomicNumber)) : null;
+    const stableIsotopes = extraIsoList.filter((iso) => iso && iso.stable);
+    const candidateIsotopes = stableIsotopes.length ? stableIsotopes : extraIsoList;
+    let chosenIso = null;
+    if (candidateIsotopes.length) {
+      if (approxNeutrons !== null) {
+        chosenIso = candidateIsotopes.reduce((best, cur) => {
+          const curN = typeof cur.n === 'number' ? cur.n : (typeof cur.a === 'number' ? cur.a - atomicNumber : approxNeutrons);
+          const bestN = typeof best.n === 'number' ? best.n : (typeof best.a === 'number' ? best.a - atomicNumber : approxNeutrons);
+          return Math.abs(curN - approxNeutrons) < Math.abs(bestN - approxNeutrons) ? cur : best;
+        }, candidateIsotopes[0]);
+      } else {
+        chosenIso = candidateIsotopes[0];
+      }
+    }
+    const neutrons = chosenIso && typeof chosenIso.n === 'number'
+      ? chosenIso.n
+      : chosenIso && typeof chosenIso.a === 'number'
+        ? Math.max(0, chosenIso.a - atomicNumber)
+        : Math.max(0, Math.round((mass || atomicNumber) - atomicNumber));
 
     return {
       symbol,
@@ -900,21 +916,6 @@
     fallbackSize: 440
   });
 
-  function syncModelPlayback({ paused, speed } = {}) {
-  if (typeof paused === 'boolean') {
-    smallAtomController.setPaused(paused);
-    zoomAtomController.setPaused(paused);
-    if (toggleAnimBtn) {
-      toggleAnimBtn.textContent = paused ? 'Tiếp tục' : 'Tạm dừng';
-      toggleAnimBtn.setAttribute('aria-pressed', String(paused));
-    }
-  }
-  if (typeof speed === 'number' && !Number.isNaN(speed)) {
-    smallAtomController.setSpeed(speed);
-    zoomAtomController.setSpeed(speed);
-    if (orbitSpeedInput) orbitSpeedInput.value = String(speed);
-  }
-}
   let lastFrameTime = performance.now();
   function animateModels(now) {
     const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
@@ -1357,22 +1358,31 @@
     zoomAtomController.syncCanvasSize();
   });
   document.querySelector('#close-model').addEventListener('click', () => modelDialog.close());
+  function syncModelPlayback({ paused, speed } = {}) {
+    if (typeof paused === 'boolean') {
+      smallAtomController.setPaused(paused);
+      zoomAtomController.setPaused(paused);
+      toggleAnimBtn.textContent = paused ? 'Tiếp tục' : 'Tạm dừng';
+      toggleAnimBtn.setAttribute('aria-pressed', String(paused));
+    }
+    if (typeof speed === 'number' && !Number.isNaN(speed)) {
+      smallAtomController.setSpeed(speed);
+      zoomAtomController.setSpeed(speed);
+      orbitSpeedInput.value = String(speed);
+    }
+  }
+
   zoomReset.addEventListener('click', () => {
     zoomAtomController.resetView();
-    orbitSpeedInput.value = '1';
-    zoomAtomController.setSpeed(1);
-    zoomAtomController.setPaused(false);
-    toggleAnimBtn.textContent = 'Tạm dừng';
+    syncModelPlayback({ paused: false, speed: 1 });
   });
 
   toggleAnimBtn.addEventListener('click', () => {
-    const nextPaused = !zoomAtomController.isPaused();
-    zoomAtomController.setPaused(nextPaused);
-    toggleAnimBtn.textContent = nextPaused ? 'Tiếp tục' : 'Tạm dừng';
+    syncModelPlayback({ paused: !zoomAtomController.isPaused() });
   });
 
   orbitSpeedInput.addEventListener('input', () => {
-    zoomAtomController.setSpeed(Number.parseFloat(orbitSpeedInput.value) || 1);
+    syncModelPlayback({ speed: Number.parseFloat(orbitSpeedInput.value) || 1 });
   });
 
   modelDialog.addEventListener('wheel', (event) => {
@@ -1381,5 +1391,90 @@
     }
   }, { passive: false });
 
-  selectElement(selected);
+  /* --- 6. CẦU NỐI ĐỒNG BỘ HAI CHIỀU VỚI TRANG CHỦ (index.html) --- */
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('embed') === '1' || window.parent !== window) {
+    document.documentElement.classList.add('is-embedded');
+  }
+
+  function notifyParentFrame(element) {
+    if (!element) return;
+    try {
+      localStorage.setItem('ptable:selectedSymbol', element.symbol);
+      if (window.parent !== window) {
+        window.parent.postMessage({
+          type: 'PTABLE_ELEMENT_SELECTED',
+          symbol: element.symbol,
+          name: element.name,
+          englishName: element.englishName,
+          number: element.number,
+          mass: element.massDisplay,
+          category: element.category
+        }, '*');
+      }
+    } catch (_) {}
+  }
+
+  function reportFrameHeight() {
+    if (window.parent === window) return;
+    const height = Math.max(
+      document.documentElement.scrollHeight,
+      document.body ? document.body.scrollHeight : 0
+    );
+    window.parent.postMessage({ type: 'PTABLE_RESIZE', height }, '*');
+  }
+
+  const baseSelectElement = selectElement;
+  selectElement = function syncedSelectElement(element) {
+    baseSelectElement(element);
+    notifyParentFrame(element);
+    reportFrameHeight();
+  };
+
+  function selectByIdentifier(rawId) {
+    if (!rawId) return false;
+    const key = String(rawId).trim();
+    const found = elements.find(
+      (el) => el.symbol.toLowerCase() === key.toLowerCase() || String(el.number) === key
+    );
+    if (found) {
+      selectElement(found);
+      return true;
+    }
+    return false;
+  }
+
+  window.addEventListener('message', (event) => {
+    const data = event.data;
+    if (!data || typeof data !== 'object') return;
+    if (data.type === 'SELECT_ELEMENT' && data.symbol) {
+      selectByIdentifier(data.symbol);
+    } else if (data.type === 'REQUEST_RESIZE') {
+      reportFrameHeight();
+    }
+  });
+
+  window.addEventListener('hashchange', () => {
+    const hashSymbol = window.location.hash.replace(/^#/, '');
+    if (hashSymbol) selectByIdentifier(hashSymbol);
+  });
+
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'ptable:selectedSymbol' && event.newValue) {
+      if (!selected || selected.symbol !== event.newValue) {
+        selectByIdentifier(event.newValue);
+      }
+    }
+  });
+
+  if (typeof ResizeObserver !== 'undefined' && document.body) {
+    const frameResizeObserver = new ResizeObserver(() => reportFrameHeight());
+    frameResizeObserver.observe(document.body);
+  }
+  window.addEventListener('load', reportFrameHeight);
+
+  const initialQuery = urlParams.get('el') || window.location.hash.replace(/^#/, '');
+  if (!selectByIdentifier(initialQuery)) {
+    selectElement(selected);
+  }
 })();
